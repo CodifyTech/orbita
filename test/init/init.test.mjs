@@ -14,6 +14,7 @@ const LARAVEL = {
   'backend/package.json': JSON.stringify({ scripts: { dev: 'vite' }, devDependencies: { vite: '^7' } }),
 }
 const VITE = { 'frontend/package.json': JSON.stringify({ scripts: { dev: 'vite' }, devDependencies: { vite: '^7', vue: '^3' } }) }
+const pacoteExpo = scripts => JSON.stringify({ scripts, dependencies: { expo: '~54', 'react-native': '0.81', 'react-native-web': '0.21' }, devDependencies: { vite: '^7' } })
 
 describe('detectarApps', () => {
   it('acha Laravel e Vite pelo conteúdo, sem descer dentro de um app', () => {
@@ -49,6 +50,27 @@ describe('detectarApps', () => {
   it('package.json sem script dev não é app', () => {
     assert.deepEqual(detectarApps(criarProjetoTemporario({ 'web/package.json': JSON.stringify({ dependencies: { vite: '1' } }) })), [])
   })
+
+  it('Expo vem antes do Vite e aceita só o script start', () => {
+    const raiz = criarProjetoTemporario({
+      'apps/mobile/package.json': pacoteExpo({ start: 'expo start' }),
+      'apps/outro/package.json': pacoteExpo({ dev: 'expo start' }),
+    })
+
+    assert.deepEqual(detectarApps(raiz), [
+      { tipo: 'node', preset: 'expo', pasta: 'apps/mobile' },
+      { tipo: 'node', preset: 'expo', pasta: 'apps/outro' },
+    ])
+  })
+
+  it('app com expo sem dev nem start não é app; start não vale para os outros presets', () => {
+    const raiz = criarProjetoTemporario({
+      'mobile/package.json': pacoteExpo({ build: 'expo export' }),
+      'web/package.json': JSON.stringify({ scripts: { start: 'vite' }, dependencies: { vite: '1' } }),
+    })
+
+    assert.deepEqual(detectarApps(raiz), [])
+  })
 })
 
 describe('servicosDosApps', () => {
@@ -74,6 +96,31 @@ describe('servicosDosApps', () => {
     assert.deepEqual(Object.keys(servicos), ['painel', 'site'])
   })
 
+  it('API Laravel, web Vite e app Expo: o Expo vira "mobile"', () => {
+    const raiz = criarProjetoTemporario({
+      'apps/api/artisan': '',
+      'apps/api/composer.json': JSON.stringify({ require: { 'laravel/framework': '^13' } }),
+      'apps/web/package.json': JSON.stringify({ scripts: { dev: 'vite' }, devDependencies: { vite: '^7' } }),
+      'apps/mobile/package.json': pacoteExpo({ start: 'expo start' }),
+    })
+    const servicos = servicosDosApps(detectarApps(raiz))
+
+    assert.deepEqual(servicos.mobile, { preset: 'expo', cwd: 'apps/mobile' })
+    assert.deepEqual(servicos.web, { preset: 'vite', cwd: 'apps/web' })
+    assert.deepEqual(servicos.server, { preset: 'laravel', cwd: 'apps/api' })
+  })
+
+  it('um único app node Expo vira "mobile"; entre vários node, o nome da pasta', () => {
+    assert.deepEqual(servicosDosApps([{ tipo: 'node', preset: 'expo', pasta: 'app' }]), { mobile: { preset: 'expo', cwd: 'app' } })
+    assert.deepEqual(
+      Object.keys(servicosDosApps([
+        { tipo: 'node', preset: 'vite', pasta: 'apps/painel' },
+        { tipo: 'node', preset: 'expo', pasta: 'apps/cliente' },
+      ])),
+      ['painel', 'cliente'],
+    )
+  })
+
   it('slug gera nome de serviço válido', () => {
     assert.equal(slug('Área do Cliente'), 'area-do-cliente')
     assert.equal(slug('2024'), 'app-2024')
@@ -85,6 +132,19 @@ describe('detectarGerenciador', () => {
     assert.equal(detectarGerenciador(criarProjetoTemporario({ 'bun.lock': '' })), 'bun')
     assert.equal(detectarGerenciador(criarProjetoTemporario({ 'web/pnpm-lock.yaml': '' }), [{ tipo: 'node', pasta: 'web' }]), 'pnpm')
     assert.equal(detectarGerenciador(criarProjetoTemporario()), 'npm')
+  })
+
+  it('o packageManager da raiz vence os lockfiles', () => {
+    const raiz = criarProjetoTemporario({ 'package.json': JSON.stringify({ packageManager: 'pnpm@11.3.0' }), 'bun.lock': '', 'pnpm-lock.yaml': '' })
+
+    assert.equal(detectarGerenciador(raiz), 'pnpm')
+    assert.equal(detectarGerenciador(criarProjetoTemporario({ 'package.json': JSON.stringify({ packageManager: 'yarn@4.1.0' }) })), 'yarn')
+  })
+
+  it('packageManager desconhecido, de tipo errado ou JSON inválido cai nos lockfiles', () => {
+    assert.equal(detectarGerenciador(criarProjetoTemporario({ 'package.json': JSON.stringify({ packageManager: 'deno@2' }), 'bun.lock': '' })), 'bun')
+    assert.equal(detectarGerenciador(criarProjetoTemporario({ 'package.json': JSON.stringify({ packageManager: 7 }), 'yarn.lock': '' })), 'yarn')
+    assert.equal(detectarGerenciador(criarProjetoTemporario({ 'package.json': '{ inválido', 'pnpm-lock.yaml': '' })), 'pnpm')
   })
 })
 
@@ -100,6 +160,13 @@ describe('gerar', () => {
   it('dev:backend só com backend e frontend', () => {
     assert.equal(scriptsSugeridos({ server: { preset: 'laravel' }, web: { preset: 'vite' } })['dev:backend'].comando, 'codify dev --except=web')
     assert.equal(scriptsSugeridos({ web: { preset: 'vite' } })['dev:backend'], undefined)
+  })
+
+  it('dev:backend também deixa o app Expo de fora', () => {
+    const sugeridos = scriptsSugeridos({ server: { preset: 'laravel' }, web: { preset: 'vite' }, mobile: { preset: 'expo' } })
+
+    assert.equal(sugeridos['dev:backend'].comando, 'codify dev --except=web,mobile')
+    assert.equal(scriptsSugeridos({ server: { preset: 'laravel' }, mobile: { preset: 'expo' } })['dev:backend'].comando, 'codify dev --except=mobile')
   })
 
   it('acrescentarScripts nunca troca script existente e mantém a indentação', () => {

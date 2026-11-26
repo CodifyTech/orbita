@@ -1,20 +1,30 @@
 // Descobre a stack do projeto examinando as pastas (a raiz e até dois níveis abaixo) pelo CONTEÚDO,
 // não pelo nome: `artisan` + laravel/framework é Laravel; package.json com script `dev` e a
-// dependência certa é Vite/Nuxt/Astro/Next/Ionic; .csproj Web é .NET. É o único lugar em que o
-// Órbita "adivinha" algo, e o resultado vira uma config que o dev revisa.
+// dependência certa é Vite/Nuxt/Astro/Next/Ionic; com `expo` (e script `dev` ou `start`) é Expo;
+// .csproj Web é .NET. É o único lugar em que o Órbita "adivinha" algo, e o resultado vira uma
+// config que o dev revisa.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 
 const IGNORADAS = new Set(['node_modules', 'vendor', '.git', 'dist', 'build', 'bin', 'obj', 'storage', 'public', 'coverage', 'tmp', '.nuxt', '.next', '.output', '.astro'])
 
-/** Ordem importa: Ionic usa Vite por baixo, então é testado antes. */
+/**
+ * Ordem importa: Expo vem primeiro (um app Expo pode ter react-native-web, vite etc.); Ionic usa
+ * Vite por baixo, então é testado antes do Vite.
+ */
 const DEPENDENCIA_DO_PRESET = [
+  ['expo', ['expo']],
   ['nuxt', ['nuxt']],
   ['next', ['next']],
   ['astro', ['astro']],
   ['ionic', ['@ionic/vue', '@ionic/react', '@ionic/angular', '@ionic/core']],
   ['vite', ['vite']],
 ]
+
+/** Presets node que sobem com `start` quando não há `dev` (muitos apps Expo só têm `expo start`). */
+const ACEITA_START = new Set(['expo'])
+
+const GERENCIADORES = new Set(['bun', 'pnpm', 'yarn', 'npm'])
 
 const lerJson = arquivo => {
   try {
@@ -47,11 +57,12 @@ export function detectarApp(pasta) {
   }
 
   const pacote = lerJson(join(pasta, 'package.json'))
-  if (pacote?.scripts?.dev) {
+  if (pacote) {
     const dependencias = { ...pacote.dependencies, ...pacote.devDependencies }
     const encontrado = DEPENDENCIA_DO_PRESET.find(([, nomes]) => nomes.some(nome => dependencias[nome]))
+    const sobe = pacote.scripts?.dev || (encontrado && ACEITA_START.has(encontrado[0]) && pacote.scripts?.start)
 
-    if (encontrado) {
+    if (encontrado && sobe) {
       return { tipo: 'node', preset: encontrado[0] }
     }
   }
@@ -94,8 +105,18 @@ export function detectarApps(raiz) {
   return apps
 }
 
-/** bun.lock → bun, pnpm-lock.yaml → pnpm… procurando na raiz e depois nas pastas dos apps. */
+/**
+ * O `packageManager` do package.json da raiz ("pnpm@11.3.0" → pnpm) vence; sem ele (ou com valor
+ * desconhecido), bun.lock → bun, pnpm-lock.yaml → pnpm… procurando na raiz e depois nas pastas dos
+ * apps. Um projeto pode ter lockfiles de dois gerenciadores; o `packageManager` desempata.
+ */
 export function detectarGerenciador(raiz, apps = []) {
+  const declarado = lerJson(join(raiz, 'package.json'))?.packageManager
+  const nome = typeof declarado === 'string' ? declarado.split('@')[0].trim() : null
+  if (GERENCIADORES.has(nome)) {
+    return nome
+  }
+
   const travas = [
     ['bun', ['bun.lock', 'bun.lockb']],
     ['pnpm', ['pnpm-lock.yaml']],
@@ -115,7 +136,8 @@ export function detectarGerenciador(raiz, apps = []) {
 
 /**
  * Serviços da config a partir dos apps. Um app Laravel vira API + fila + scheduler (+ Horizon,
- * Reverb e Pail se o composer tiver); nomes curtos (server, web) quando há um app de cada tipo.
+ * Reverb e Pail se o composer tiver); nomes curtos (server, web; mobile para o Expo) quando há um
+ * app de cada tipo. Com vários apps node, cada um ganha o nome da pasta.
  *
  * @param {App[]} apps
  * @returns {Record<string, { preset: string, cwd: string }>}
@@ -154,7 +176,8 @@ export function servicosDosApps(apps) {
         adicionar('logs', 'laravel:pail')
       }
     } else if (app.tipo === 'node') {
-      servicos[nomeLivre(contar('node') > 1 ? slug(basename(app.pasta === '.' ? 'web' : app.pasta)) : 'web')] = { preset: app.preset, cwd }
+      const curto = app.preset === 'expo' ? 'mobile' : 'web'
+      servicos[nomeLivre(contar('node') > 1 ? slug(basename(app.pasta === '.' ? curto : app.pasta)) : curto)] = { preset: app.preset, cwd }
     } else {
       servicos[nomeLivre(contar('dotnet') > 1 ? slug(basename(app.pasta)) : contar('laravel') ? 'dotnet' : 'api')] = { preset: 'dotnet', cwd }
     }

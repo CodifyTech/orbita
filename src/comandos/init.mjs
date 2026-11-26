@@ -28,7 +28,7 @@ export default {
 
     if (!apps.length) {
       throw new ErroDeUso(
-        'Não encontrei nenhum app conhecido (Laravel, Vite, Nuxt, Astro, Next, Ionic ou .NET) até dois níveis abaixo desta pasta.',
+        'Não encontrei nenhum app conhecido (Laravel, Vite, Nuxt, Astro, Next, Ionic, Expo ou .NET) até dois níveis abaixo desta pasta.',
         `Crie o ${ARQUIVO_DE_CONFIG} à mão, com serviços de "cmd" (veja docs/configuracao.md).`,
       )
     }

@@ -11,13 +11,14 @@ export const SCRIPTS_PADRAO = {
 }
 
 /**
- * Scripts sugeridos para o projeto. Com backend e frontend, ganha também o `dev:backend`.
+ * Scripts sugeridos para o projeto. Com backend e frontend (web ou mobile), ganha também o
+ * `dev:backend`, que sobe tudo menos os frontends.
  *
  * @param {Record<string, { preset: string }>} servicos
  */
 export function scriptsSugeridos(servicos) {
   const frontends = Object.entries(servicos)
-    .filter(([, { preset }]) => ['vite', 'nuxt', 'astro', 'next', 'ionic'].includes(preset))
+    .filter(([, { preset }]) => ['vite', 'nuxt', 'astro', 'next', 'ionic', 'expo'].includes(preset))
     .map(([nome]) => nome)
   const temBackend = Object.values(servicos).some(({ preset }) => preset.startsWith('laravel') || preset === 'dotnet')
 
