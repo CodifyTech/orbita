@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { criarEstado, irPara, servicoDe, tarefasDe, vista } from '../../src/painel/estado.mjs'
+import { criarEstado, criarServico, irPara, servicoDe, tarefasDe, vista } from '../../src/painel/estado.mjs'
 import { linhaDoProcesso, registrar } from '../../src/painel/logs.mjs'
+import { analisar } from '../../src/painel/metricas.mjs'
 import { montarResumo } from '../../src/painel/resumo.mjs'
+import { cartao, metrica } from '../../src/painel/tela/cartao.mjs'
 import { criarDesenhista } from '../../src/painel/tela/desenhista.mjs'
 import { barrasDoGrafico, caixa, ponto, sobrepor, SPIN, textoEstado } from '../../src/painel/tela/pecas.mjs'
 import { alturaDoLog, quadro } from '../../src/painel/tela/quadro.mjs'
@@ -101,6 +103,28 @@ describe('quadro', () => {
 
   it('alturaDoLog desconta as linhas fixas e as duas do topo da aba', () => {
     assert.equal(alturaDoLog(36), 29)
+  })
+})
+
+describe('cartão', () => {
+  it('métrica bundles: aguardando, Metro pronto, último bundle e falhas', () => {
+    const app = criarServico('app', { metrica: 'bundles' })
+    assert.equal(semCores(metrica(app)), 'Bundles 0 · aguardando o app')
+    analisar(app, 'Waiting on http://localhost:8081')
+    assert.equal(semCores(metrica(app)), 'Bundles 0 · Metro pronto')
+    analisar(app, 'Android Bundling failed 812ms index.js (1532 modules)')
+    assert.equal(semCores(metrica(app)), 'Bundles 0 · Metro pronto · ✖ 1')
+    analisar(app, 'iOS Bundled 150ms index.js (1532 modules)')
+    analisar(app, 'Android Bundled 1234ms index.js (1532 modules)')
+    assert.equal(semCores(metrica(app)), 'Bundles 2 · último 1.2 s (Android) · ✖ 1')
+    analisar(app, 'Web Bundled 0.3ms index.js (12 modules)')
+    assert.equal(semCores(metrica(app)), 'Bundles 3 · último 0 ms (Web) · ✖ 1')
+
+    for (const compacto of [false, true]) {
+      const linhas = cartao(app, 60, false, compacto, 0)
+      linhas.forEach(l => assert.equal(vis(l), 60))
+      assert.ok(linhas.some(l => semCores(l).includes('Bundles 3')), `compacto=${compacto}`)
+    }
   })
 })
 

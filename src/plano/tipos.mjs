@@ -25,8 +25,9 @@
  * @property {string | null} url      endereço para mostrar/abrir (ex.: "http://localhost:5173", "ws://127.0.0.1:8080")
  * @property {SaudeDoProcesso | null} saude
  * @property {{ erro: string, aviso: string }} padroes  regex (texto, flag "i") que classificam linhas do log
- * @property {'requisicoes' | 'jobs' | 'hmr' | 'execucoes' | null} metrica  o que contar nas linhas de saída
- *                                    (req/min da API, jobs da fila, atualizações do Vite, tarefas do scheduler)
+ * @property {'requisicoes' | 'jobs' | 'hmr' | 'execucoes' | 'bundles' | null} metrica  o que contar nas linhas de saída
+ *                                    (req/min da API, jobs da fila, atualizações do Vite, tarefas do scheduler,
+ *                                    bundles do Metro do Expo)
  * @property {DetalhesDeRequest | null} [detalhesDeRequest]  com isto, ↑↓ e o clique escolhem os requests do log e ⏎ abre os detalhes
  */
 

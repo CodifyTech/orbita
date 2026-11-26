@@ -1,6 +1,7 @@
 // Números tirados da saída de cada processo para o cartão: req/min, jobs, HMR… O plano diz o que
 // contar em cada serviço (`metrica`); o formato das linhas é o que a ferramenta daquela stack escreve
-// (`php artisan serve`, `queue:work`, Vite). Serviço sem `metrica` só mostra quantas linhas tem.
+// (`php artisan serve`, `queue:work`, Vite, Metro do `expo start`). Serviço sem `metrica` só mostra quantas
+// linhas tem.
 
 /** Limite das requisições guardadas para a média (as de mais de 1 min já não entram na conta). */
 export const MAX_REQUISICOES = 400
@@ -15,6 +16,13 @@ const RE_REQUISICAO = /^\s*(?:\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\s+)?(?:([A-Z]+) (\d
 const RE_RUIDO_DO_PHP_S = /^(?:\[\d+\] )?\[[^\]]+\] \S+:\d+ (?:Accepted|Closing|Closed without sending|\[\d{3}\]: [A-Z]+ )|Failed to poll event/
 /** `App\Jobs\EnviarEmail ........ RUNNING | DONE | FAIL` do worker de filas do Laravel. */
 const RE_JOB = /^\s*(?:\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\s+)?(\S+).*\b(RUNNING|DONE|FAIL)\s*$/
+/** `Android Bundled 1234ms index.js (1532 modules)` do Metro (também iOS e Web; o tempo pode ter decimais). */
+const RE_BUNDLE = /\b(Android|iOS|Web)\s+Bundled\s+([\d.]+)\s*ms/i
+/** `Android Bundling failed 812ms index.js (1532 modules)`: a plataforma pode faltar. */
+const RE_BUNDLE_FALHOU = /(?:\b(Android|iOS|Web)\s+)?Bundling failed/i
+/** `Waiting on http://localhost:8081`: o Metro está de pé e espera o app pedir o bundle. */
+const RE_METRO_PRONTO = /Waiting on\s+https?:\/\/\S+/i
+const PLATAFORMAS = { android: 'Android', ios: 'iOS', web: 'Web' }
 
 const escapar = texto => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const linhasDeSaude = new WeakMap()
@@ -107,6 +115,31 @@ const ANALISADORES = {
     const pronto = /ready in\s*([\d.]+)\s*ms/i.exec(texto)
     if (pronto) {
       m.pronto = Number(pronto[1])
+    }
+  },
+
+  /** Metro do Expo: bundles entregues ao aparelho (o tempo e a plataforma do último) e os que falharam. */
+  bundles(s, texto) {
+    const m = s.metricas
+    const bundle = RE_BUNDLE.exec(texto)
+    if (bundle) {
+      m.bundles = (m.bundles ?? 0) + 1
+      m.ultimo = Number(bundle[2])
+      m.plataforma = PLATAFORMAS[bundle[1].toLowerCase()]
+
+      return
+    }
+    const falhou = RE_BUNDLE_FALHOU.exec(texto)
+    if (falhou) {
+      m.falhas = (m.falhas ?? 0) + 1
+      if (falhou[1]) {
+        m.plataformaDaFalha = PLATAFORMAS[falhou[1].toLowerCase()]
+      }
+
+      return
+    }
+    if (RE_METRO_PRONTO.test(texto)) {
+      m.pronto = true
     }
   },
 }

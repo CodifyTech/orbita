@@ -61,6 +61,14 @@ export function metrica(s, t = Date.now()) {
       return pinta(TEXTO, `${m.execucoes ?? 0} execuções`)
     case 'hmr':
       return `${pinta(TEXTO, `HMR ${m.hmr ?? 0}`)}${m.pronto ? pinta(SUAVE, ` · pronto em ${Math.round(m.pronto)} ms`) : ''}`
+    case 'bundles': {
+      const falhas = m.falhas ? pinta(VERMELHO, ` · ✖ ${m.falhas}`) : ''
+      if (!m.bundles) {
+        return `${pinta(TEXTO, 'Bundles 0')}${pinta(SUAVE, m.pronto ? ' · Metro pronto' : ' · aguardando o app')}${falhas}`
+      }
+
+      return `${pinta(TEXTO, `Bundles ${m.bundles}`)}${pinta(SUAVE, ` · último ${ms(m.ultimo)} (${m.plataforma})`)}${falhas}`
+    }
     default:
       return pinta(SUAVE, plural(s.linhas.length, 'linha'))
   }

@@ -89,6 +89,35 @@ describe('metricas', () => {
     assert.equal(agenda.metricas.execucoes, 1)
   })
 
+  it('bundles: conta os bundles do Metro com tempo e plataforma do último', () => {
+    const app = criarServico('app', { metrica: 'bundles' })
+    assert.equal(analisar(app, 'Starting Metro Bundler'), true)
+    assert.equal(analisar(app, 'Logs for your project will appear below.'), true)
+    assert.deepEqual(app.metricas, {})
+
+    assert.equal(analisar(app, 'Waiting on http://localhost:8081'), true)
+    assert.deepEqual(app.metricas, { pronto: true })
+
+    assert.equal(analisar(app, 'Android Bundled 1234ms index.js (1532 modules)'), true)
+    assert.deepEqual(app.metricas, { pronto: true, bundles: 1, ultimo: 1234, plataforma: 'Android' })
+
+    analisar(app, 'iOS Bundled 150.5ms node_modules/expo-router/entry.js (1532 modules)')
+    analisar(app, 'web bundled 0.3 ms index.js (12 modules)')
+    assert.deepEqual(app.metricas, { pronto: true, bundles: 3, ultimo: 0.3, plataforma: 'Web' })
+  })
+
+  it('bundles: falha conta à parte, e os logs do aparelho não mexem', () => {
+    const app = criarServico('app', { metrica: 'bundles' })
+    assert.equal(analisar(app, 'Android Bundling failed 812ms index.js (1532 modules)'), true)
+    analisar(app, 'Bundling failed')
+    assert.deepEqual(app.metricas, { falhas: 2, plataformaDaFalha: 'Android' })
+
+    for (const linha of [' LOG  Bundled no texto do app', ' WARN  cuidado', ' ERROR  quebrou', 'Bundled 12ms sem plataforma']) {
+      assert.equal(analisar(app, linha), true, linha)
+    }
+    assert.deepEqual(app.metricas, { falhas: 2, plataformaDaFalha: 'Android' })
+  })
+
   it('sem métrica, só deixa passar', () => {
     const s = criarServico('x')
     assert.equal(analisar(s, 'qualquer coisa'), true)
