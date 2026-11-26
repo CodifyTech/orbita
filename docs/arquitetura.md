@@ -106,6 +106,7 @@ Uma família por arquivo (ou pasta, quando é grande):
 |---|---|---|
 | `laravel/` | `laravel` | `laravel`, `laravel:queue`, `laravel:horizon`, `laravel:schedule`, `laravel:reverb`, `laravel:pail` |
 | `node.mjs` | `node` | `vite`, `nuxt`, `astro`, `next`, `ionic` |
+| `expo/` | `expo` | `expo` |
 | `dotnet.mjs` | `dotnet` | `dotnet` |
 | `generico.mjs` | `generico` | (serviço só com `cmd`) |
 
@@ -113,6 +114,18 @@ A família Laravel é dividida por responsabilidade: `consulta.mjs` (ponte com o
 `diagnostico.mjs`, `reparo.mjs`, `setup.mjs` e `index.mjs` (presets + junção). O **`ambiente.php`**
 sempre responde **um** JSON com `ok`, até em erro fatal do PHP (ex.: o `platform_check` do Composer
 pedindo outra versão), porque tem um handler de shutdown.
+
+A família Expo reaproveita da `node` a instalação, o `.env` e o diagnóstico do app
+(`diagnosticarApp`, `planoDoApp`) e soma o que é do mobile: `app.mjs` (app.json, `expo config` como
+fallback, esquema do dev client lido do AndroidManifest), `metro.mjs` (WebSocket `/message` do Metro
+para recarregar e abrir o menu de dev, sem dependências) e `acao.mjs`, o script que as ações do
+painel rodam (`node acao.mjs recarregar|menu|reverse|abrir …`). O adb e o IP da rede local ficam em
+`ambiente/android.mjs` e `ambiente/rede.mjs`.
+
+**Famílias de frontend.** `familia.frontend = true` (node, expo) marca quem fala com a API local: é
+diagnosticado depois dos backends e das portas, ganha o `.env` no `setup` e é acessado por
+`localhost`. **`aoSubir(grupo, contexto)`** é o gancho opcional para um efeito no SO logo antes de o
+`dev` subir (o Expo faz o `adb reverse`); devolve mensagens que o `dev` mostra.
 
 ### `src/doctor/`, `src/plano/`, `src/parar/`, `src/setup/`, `src/init/`
 
@@ -160,6 +173,8 @@ stack. `index.mjs` só liga as peças:
 | `memoria.mjs`, `sistema.mjs` | memória por árvore de processos; copiar e abrir no navegador |
 | `ferramentas.mjs` | ferramenta no PATH e a versão |
 | `erro-de-banco.mjs` | SQLSTATE → "o que aconteceu" e passos numerados |
+| `android.mjs` | achar o adb, aparelhos (`adb devices -l`), `adb reverse`, pacote instalado, abrir o app |
+| `rede.mjs` | IP da rede local (sem adaptadores virtuais), para o celular no Wi-Fi |
 | `executar.mjs` | rodar programa (capturando ou na tela); aspas para `.bat`/`.cmd` no Windows |
 
 `ui/` tem cores e degradês (`estilo`), detecção do terminal, perguntas sem dependência

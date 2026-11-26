@@ -44,7 +44,7 @@ herdou está em [docs/origem-foodos.md](docs/origem-foodos.md).
 - **`parar`**: acha pelas portas o que ficou rodando e encerra a sessão inteira (fila e scheduler
   juntos). Não encerra o que não é `php`, `node` nem `bun`.
 - **`init`**: descobre a stack pelo conteúdo das pastas (Laravel, Vite, Nuxt, Astro, Next, Ionic,
-  .NET) e gera a config e os scripts do `package.json`.
+  Expo, .NET) e gera a config e os scripts do `package.json`.
 
 ---
 
@@ -195,7 +195,7 @@ src/
   painel/             O monitor de terminal: supervisão, saúde, logs, teclas, tela.
   setup/  init/  parar/   Os fluxos desses comandos.
   projeto/            O projeto resolvido: serviços, grupos, preferências da máquina, troca de porta.
-  presets/            O que o Órbita sabe de cada stack (famílias laravel, node, dotnet).
+  presets/            O que o Órbita sabe de cada stack (famílias laravel, node, expo, dotnet).
     laravel/ambiente.php   O script PHP que responde, em JSON, o que só o Laravel sabe.
   config/             Ler, validar e localizar o orbita.config.mjs (defineConfig).
   ambiente/           O "chão de fábrica": .env, portas, processos, memória, programas do SO.

@@ -74,11 +74,41 @@ que o `doctor` e o `setup` fazem por ele. Um preset desconhecido é erro, com a 
 | `astro` | script `dev`, `--port N` | 4321 | `/` | idem, com `PUBLIC_API_URL` |
 | `next` | script `dev`, `-p N` | 3000 | `/` | idem, com `NEXT_PUBLIC_API_URL` |
 | `ionic` | script `dev`, `--port N` | 8100 | `/` | idem, com `VITE_API_URL` |
+| `expo` | script `dev` (ou `start`) do app, `--port N` (Metro) | 8081 | `/status` | idem, com `EXPO_PUBLIC_API_URL`; `.env`, `EXPO_PUBLIC_*` vazias, adb, aparelho Android, dev client instalado |
 | `dotnet` | `dotnet watch run --urls` | 5000 | porta | `dotnet` no PATH |
 
 Os apps Node rodam o script `dev` do **próprio** `package.json` com o `gerenciador` da config (o npm
 recebe `--` antes dos argumentos). A variável da API de cada frontend é conferida contra a API local,
-que é o primeiro serviço `laravel` ou `dotnet` do projeto.
+que é o primeiro serviço `laravel` ou `dotnet` do projeto. Se o `.env.example` do app traz um caminho
+na URL (ex.: `http://localhost:8000/api`), o `setup` e o `doctor` mantêm o caminho e só trocam a
+origem pela da API local.
+
+### App mobile (Expo)
+
+O preset `expo` sobe o Metro (`expo start`) sem TTY: não há QR code nem teclas no painel, e tudo o
+que as teclas faziam vira ação do menu `a`:
+
+| Ação | O que faz |
+|---|---|
+| Recarregar o app | como a tecla `r`: recarrega os apps conectados ao Metro (avisa se não há nenhum) |
+| Abrir o menu de dev no app | como a tecla `m` |
+| Abrir o app no Android | abre o dev client já conectado ao Metro (`exp+<slug>://expo-development-client/?url=…`) |
+| Reconectar o Android (adb reverse) | refaz o `adb reverse` do Metro e da API, depois de religar o cabo |
+| Instalar o dev client no Android | `expo run:android` (o primeiro build compila o app nativo e demora) |
+
+**USB ou emulador (recomendado):** ao subir, o `codify dev` faz `adb reverse` da porta do Metro e da
+API em cada aparelho autorizado, então o `localhost`/`127.0.0.1` do `.env` do app funciona no
+aparelho como no computador. O `doctor` avisa quando falta o adb (Android SDK Platform-Tools; o
+Órbita procura no PATH, em `ANDROID_HOME`/`ANDROID_SDK_ROOT` e na pasta padrão do Android Studio),
+quando não há aparelho, quando falta aceitar a depuração USB e quando o dev client não está instalado
+(o reparo oferece rodar o `expo run:android`).
+
+**Wi-Fi:** o celular não alcança o `127.0.0.1` do computador. Ponha `DEV_SERVER_HOST=0.0.0.0` nas
+preferências (para a API escutar na rede) e a URL com o IP da rede local no `.env.local` do app, como
+o `doctor` sugere. O quadro "Ambiente" do painel mostra o endereço do Metro na rede (`celular`), para
+digitar no dev client.
+
+O iOS só roda no macOS (simulador ou aparelho com o Xcode); no Windows, use um iPhone pelo Wi-Fi.
 
 Serviço sem preset (só `cmd`) também funciona: o Órbita sobe o comando como está e confere só se a
 pasta existe.
