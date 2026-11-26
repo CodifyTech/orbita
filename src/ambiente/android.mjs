@@ -274,3 +274,53 @@ export async function instalarApk(adb, serial, apk, { executar = executarPadrao 
 
   return { ok: false, erro: /INSTALL_[A-Z_]+[^\r\n\]]*/.exec(texto)?.[0] ?? (erro.trim() || saida.trim() || 'falhou') }
 }
+
+/**
+ * Onde o Android Studio costuma estar instalado. `CAPACITOR_ANDROID_STUDIO_PATH` (a mesma variável
+ * que o `cap open` usa) vem primeiro. No macOS é o .app (abre com `open -a`); nos outros, o executável.
+ *
+ * @param {{ env?: Record<string, string | undefined>, plataforma?: NodeJS.Platform }} [opcoes]
+ * @returns {string[]}
+ */
+export function candidatosDoAndroidStudio({ env = process.env, plataforma = process.platform } = {}) {
+  const valor = nome => (env[nome] ?? '').trim() || null
+  const doEnv = valor('CAPACITOR_ANDROID_STUDIO_PATH')
+  let padrao
+
+  if (plataforma === 'win32') {
+    const local = valor('LOCALAPPDATA') ?? (valor('USERPROFILE') && path.win32.join(valor('USERPROFILE'), 'AppData', 'Local'))
+    padrao = [
+      path.win32.join(valor('ProgramFiles') ?? 'C:\Program Files', 'Android', 'Android Studio', 'bin', 'studio64.exe'),
+      ...(local ? [path.win32.join(local, 'Programs', 'Android Studio', 'bin', 'studio64.exe')] : []),
+    ]
+  } else if (plataforma === 'darwin') {
+    padrao = ['/Applications/Android Studio.app', ...(valor('HOME') ? [path.posix.join(valor('HOME'), 'Applications', 'Android Studio.app')] : [])]
+  } else {
+    padrao = ['/opt/android-studio/bin/studio.sh', ...(valor('HOME') ? [path.posix.join(valor('HOME'), 'android-studio', 'bin', 'studio.sh')] : []), '/snap/bin/android-studio']
+  }
+
+  return [...new Set([doEnv, ...padrao].filter(Boolean))]
+}
+
+/**
+ * Primeiro candidato de `candidatosDoAndroidStudio` que existe, ou null.
+ *
+ * @param {{ env?: Record<string, string | undefined>, plataforma?: NodeJS.Platform, existe?: (caminho: string) => boolean }} [opcoes]
+ * @returns {string | null}
+ */
+export function localizarAndroidStudio({ env = process.env, plataforma = process.platform, existe = existsSync } = {}) {
+  return candidatosDoAndroidStudio({ env, plataforma }).find(caminho => existe(caminho)) ?? null
+}
+
+/**
+ * Como abrir uma pasta no Android Studio: `open -a <app> <pasta>` no macOS; nos outros, o executável
+ * com a pasta.
+ *
+ * @param {string} studio  o que `localizarAndroidStudio` achou
+ * @param {string} pasta
+ * @param {NodeJS.Platform} [plataforma]
+ * @returns {[string, string[]]}
+ */
+export function comandoDoAndroidStudio(studio, pasta, plataforma = process.platform) {
+  return plataforma === 'darwin' && studio.endsWith('.app') ? ['open', ['-a', studio, pasta]] : [studio, [pasta]]
+}

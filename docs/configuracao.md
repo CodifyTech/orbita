@@ -110,15 +110,16 @@ digitar no dev client.
 
 O iOS só roda no macOS (simulador ou aparelho com o Xcode); no Windows, use um iPhone pelo Wi-Fi.
 
-### APK de teste (Expo e Ionic com Capacitor)
+### APK de teste e Android Studio (Expo e Ionic com Capacitor)
 
 Nos apps `expo` e nos `ionic` que usam Capacitor (`@capacitor/*` nas dependências), o menu `a`
-traz duas ações a mais:
+traz três ações a mais:
 
 | Ação | O que faz |
 |---|---|
 | Gerar APK de teste (Android) | **Expo:** `expo prebuild --platform android` (só se não há `android/`) + `gradlew assembleRelease` → `android/app/build/outputs/apk/release/app-release.apk`. O JS vai embutido (abre sem o Metro) e o template do Expo assina com a chave de debug: serve para teste, não para a loja. **Capacitor:** script `build` do app + `cap add android` (só se não há `android/`) + `cap sync android` + `gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk`. |
 | Instalar o APK de teste no Android | `adb install -r` em cada aparelho autorizado (no Expo, substitui o dev client, que tem o mesmo pacote). No Expo, só aparece com o adb encontrado. |
+| Abrir no Android Studio | abre a pasta `android/` do app no Android Studio. Se ela não existe, cria antes (Expo: `expo prebuild`; Capacitor: build web + `cap add android`). Procura o Android Studio em `CAPACITOR_ANDROID_STUDIO_PATH` e nas pastas padrão de cada sistema (no Windows, `Program Files\Android\Android Studio` e `%LOCALAPPDATA%\Programs\Android Studio`). |
 
 A saída vai para a aba "tarefas". Antes de compilar, o Órbita confere o Android SDK (`ANDROID_HOME`,
 `ANDROID_SDK_ROOT`, `android/local.properties` ou a pasta padrão do Android Studio) e o JDK

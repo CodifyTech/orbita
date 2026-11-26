@@ -122,10 +122,10 @@ para recarregar e abrir o menu de dev, sem dependências) e `acao.mjs`, o script
 painel rodam (`node acao.mjs recarregar|menu|reverse|abrir …`). O adb, o Android SDK, o JDK do
 Android Studio e o IP da rede local ficam em `ambiente/android.mjs` e `ambiente/rede.mjs`.
 
-O **APK de teste** é comum ao Expo e ao Ionic com Capacitor e mora em `presets/apk.mjs`: `acoesDoApk`
+O **APK de teste** (e o "Abrir no Android Studio") é comum ao Expo e ao Ionic com Capacitor e mora em `presets/apk.mjs`: `acoesDoApk`
 põe as ações no plano (chamada pela família `expo` e pela `node` quando o preset é `ionic` e o app
 usa Capacitor), `etapasDoApk`/`avisosDaApi` são puras e testadas, e o próprio arquivo é o script
-das ações (`node apk.mjs gerar|instalar expo|capacitor …`, com a pasta do app como cwd).
+das ações (`node apk.mjs gerar|instalar|studio expo|capacitor …`, com a pasta do app como cwd).
 `presets/binario.mjs` monta o `npx`/`pnpm exec`/`bunx` do gerenciador para `expo` e `cap`.
 
 **Famílias de frontend.** `familia.frontend = true` (node, expo) marca quem fala com a API local: é

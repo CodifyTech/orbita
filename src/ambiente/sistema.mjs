@@ -73,6 +73,26 @@ export function copiarParaAreaDeTransferencia(texto, opcoes = {}) {
 }
 
 /**
+ * Abre um programa de janela (ex.: o Android Studio) sem esperar ele fechar: desacoplado, sem
+ * herdar a saída, para quem chamou poder terminar.
+ *
+ * @param {string} comando
+ * @param {string[]} args
+ * @param {Opcoes & { cwd?: string }} [opcoes]
+ * @returns {Promise<boolean>} false se nem deu para chamar o programa
+ */
+export function abrirPrograma(comando, args, opcoes = {}) {
+  const { criarProcesso = spawnPadrao, cwd } = opcoes
+
+  return new Promise(resolve => {
+    const processo = criarProcesso(comando, args, { cwd, stdio: 'ignore', detached: true, windowsHide: false })
+    processo.on('error', () => resolve(false))
+    processo.on('spawn', () => resolve(true))
+    processo.unref()
+  })
+}
+
+/**
  * Abre uma URL ou um arquivo no programa padrão (navegador, editor) sem esperar ele fechar.
  *
  * @param {string} alvo

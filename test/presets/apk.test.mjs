@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { instalarApk } from '../../src/ambiente/android.mjs'
+import { candidatosDoAndroidStudio, comandoDoAndroidStudio, instalarApk } from '../../src/ambiente/android.mjs'
 import { acoesDoApk, avisosDaApi, caminhoDoApk, etapasDoApk, rodarApk, usaCapacitor } from '../../src/presets/apk.mjs'
 import { montarPlano } from '../../src/plano/montar.mjs'
 import { criarProjetoTemporario } from '../_ajudantes/saida-falsa.mjs'
@@ -74,10 +74,11 @@ function executorFalso({ semJava = false, dispositivos = '', instalacao = 'Perfo
   return { executar, chamadas }
 }
 
-async function rodar(args, { arquivos = {}, falso = executorFalso(), env = { ANDROID_HOME: '/sdk' }, codigos = {}, existe } = {}) {
+async function rodar(args, { arquivos = {}, falso = executorFalso(), env = { ANDROID_HOME: '/sdk' }, codigos = {}, existe, abriu = true } = {}) {
   const pasta = criarProjetoTemporario(arquivos)
   const linhas = []
   const visiveis = []
+  const abertos = []
   const executarVisivel = async (comando, argumentos, opcoes) => {
     visiveis.push({ linha: [comando, ...argumentos].join(' '), ...opcoes })
 
@@ -91,10 +92,11 @@ async function rodar(args, { arquivos = {}, falso = executorFalso(), env = { AND
     plataforma: 'linux',
     ip: () => '192.168.0.10',
     escrever: texto => linhas.push(texto),
+    abrir: async (comando, argumentos) => (abertos.push([comando, ...argumentos].join(' ')), abriu),
     ...(existe ? { existe } : {}),
   })
 
-  return { codigo, texto: linhas.join('\n'), visiveis, pasta, chamadas: falso.chamadas }
+  return { codigo, texto: linhas.join('\n'), visiveis, abertos, pasta, chamadas: falso.chamadas }
 }
 
 const APK_EXPO = { 'android/app/build/outputs/apk/release/app-release.apk': 'apk' }
@@ -249,11 +251,69 @@ describe('ações do APK no plano', () => {
     assert.equal(usaCapacitor(join(pasta, 'nada')), false)
   })
 
-  it('sem adb, o Expo mostra só o gerar', () => {
+  it('sem adb, o Expo não mostra o instalar; o Android Studio aparece sempre', () => {
     const contexto = contextoFalso({ gerenciador: 'npm', servicos: { mobile: { preset: 'expo', cwd: 'mobile' } } })
     const grupo = contexto.grupos[0]
 
-    assert.deepEqual(acoesDoApk('expo', grupo, contexto, { instalar: false }).map(acao => acao.titulo), ['Gerar APK de teste (Android)'])
+    assert.deepEqual(acoesDoApk('expo', grupo, contexto, { instalar: false }).map(acao => acao.titulo), ['Gerar APK de teste (Android)', 'Abrir no Android Studio'])
+    assert.match(acoesDoApk('expo', grupo, contexto).at(-1).comando, /apk\.mjs"? studio expo npm$/)
     assert.match(acoesDoApk('expo', grupo, contexto)[0].comando, /gerar expo npm EXPO_PUBLIC_API_URL$/)
+  })
+})
+
+describe('abrir no Android Studio (apk.mjs)', () => {
+  const STUDIO = '/opt/android-studio/bin/studio.sh'
+  const comStudio = caminho => caminho === STUDIO || existsSync(caminho)
+
+  it('com android/, só abre a pasta no Android Studio', async () => {
+    const { codigo, texto, visiveis, abertos, pasta } = await rodar(['studio', 'expo', 'bun'], { arquivos: { 'android/build.gradle': '' }, existe: comStudio })
+
+    assert.equal(codigo, 0, texto)
+    assert.equal(visiveis.length, 0)
+    assert.deepEqual(abertos, [`${STUDIO} ${join(pasta, 'android')}`])
+  })
+
+  it('Expo sem android/: roda o expo prebuild antes de abrir', async () => {
+    const { codigo, visiveis, abertos } = await rodar(['studio', 'expo', 'bun'], { arquivos: { 'package.json': '{}' }, existe: comStudio })
+
+    assert.equal(codigo, 0)
+    assert.deepEqual(visiveis.map(v => v.linha), ['bunx expo prebuild --platform android --no-install'])
+    assert.equal(abertos.length, 1)
+  })
+
+  it('Capacitor sem android/: build web e cap add, sem o sync nem o Gradle', async () => {
+    const { codigo, visiveis } = await rodar(['studio', 'capacitor', 'npm'], {
+      arquivos: { 'package.json': JSON.stringify({ scripts: { build: 'vite build' } }), 'node_modules/@capacitor/android/package.json': '{}' },
+      existe: comStudio,
+    })
+
+    assert.equal(codigo, 0)
+    assert.deepEqual(visiveis.map(v => v.linha), ['npm run build', 'npx cap add android'])
+  })
+
+  it('sem Android Studio explica onde baixar; etapa que falha não abre nada', async () => {
+    const semStudio = await rodar(['studio', 'expo', 'npm'], { existe: () => false })
+    const falha = await rodar(['studio', 'expo', 'npm'], { existe: comStudio, codigos: { '--no-install': 1 } })
+
+    assert.equal(semStudio.codigo, 1)
+    assert.match(semStudio.texto, /Android Studio não encontrado/)
+    assert.equal(falha.codigo, 1)
+    assert.equal(falha.abertos.length, 0)
+  })
+})
+
+describe('Android Studio (ambiente)', () => {
+  it('candidatos por sistema, com CAPACITOR_ANDROID_STUDIO_PATH primeiro', () => {
+    assert.deepEqual(candidatosDoAndroidStudio({ env: { ProgramFiles: 'C:\\PF', LOCALAPPDATA: 'C:\\L' }, plataforma: 'win32' }), [
+      'C:\\PF\\Android\\Android Studio\\bin\\studio64.exe',
+      'C:\\L\\Programs\\Android Studio\\bin\\studio64.exe',
+    ])
+    assert.equal(candidatosDoAndroidStudio({ env: { CAPACITOR_ANDROID_STUDIO_PATH: '/x/studio' }, plataforma: 'linux' })[0], '/x/studio')
+    assert.equal(candidatosDoAndroidStudio({ env: {}, plataforma: 'darwin' })[0], '/Applications/Android Studio.app')
+  })
+
+  it('no macOS abre o .app com open -a; nos outros, o executável com a pasta', () => {
+    assert.deepEqual(comandoDoAndroidStudio('/Applications/Android Studio.app', '/app/android', 'darwin'), ['open', ['-a', '/Applications/Android Studio.app', '/app/android']])
+    assert.deepEqual(comandoDoAndroidStudio('C:\\PF\\studio64.exe', 'C:\\app\\android', 'win32'), ['C:\\PF\\studio64.exe', ['C:\\app\\android']])
   })
 })

@@ -1,8 +1,10 @@
-// APK de teste para o celular, nos apps mobile: Expo (React Native) e Ionic com Capacitor. O painel
-// roda como tarefa (menu `a`), com a pasta do app como cwd, no mesmo espírito do expo/acao.mjs:
+// O lado Android nativo dos apps mobile (Expo/React Native e Ionic com Capacitor): APK de teste e
+// Android Studio. O painel roda como tarefa (menu `a`), com a pasta do app como cwd, no mesmo
+// espírito do expo/acao.mjs:
 //
 //   gerar <tipo> <gerenciador> [variavelDaApi]  monta o APK (tipo: expo | capacitor)
 //   instalar <tipo>                              `adb install -r` em cada aparelho Android autorizado
+//   studio <tipo> <gerenciador>                  abre a pasta android/ no Android Studio (cria antes, se falta)
 //
 // Expo: `expo prebuild` (se não há android/) + Gradle `assembleRelease`. O build release embute o JS
 // (abre sem o Metro) e o template do Expo assina com a chave de debug: serve para teste, não para a loja.
@@ -11,10 +13,19 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { candidatosDoJava, instalarApk, listarDispositivos, localizarAdb, localizarSdk } from '../ambiente/android.mjs'
+import {
+  candidatosDoJava,
+  comandoDoAndroidStudio,
+  instalarApk,
+  listarDispositivos,
+  localizarAdb,
+  localizarAndroidStudio,
+  localizarSdk,
+} from '../ambiente/android.mjs'
 import { lerEnvs } from '../ambiente/env.mjs'
 import { executar as executarPadrao, executarVisivel as executarVisivelPadrao, linhaDeComando, precisaDeShell } from '../ambiente/executar.mjs'
 import { ipDaRedeLocal } from '../ambiente/rede.mjs'
+import { abrirPrograma } from '../ambiente/sistema.mjs'
 import { apontaParaEstaMaquina, comOrigem } from '../projeto/urls.mjs'
 import { comandoDoBinario } from './binario.mjs'
 
@@ -79,7 +90,24 @@ export function acoesDoApk(tipo, grupo, { projeto }, { instalar = true } = {}) {
           },
         ]
       : []),
+    {
+      titulo: 'Abrir no Android Studio',
+      detalhe: tipo === 'expo' ? 'pasta android/ (gera com expo prebuild se não existe)' : 'pasta android/ (cria com cap add android se não existe)',
+      comando: acao('studio', tipo, projeto.config.gerenciador),
+      cwd: grupo.cwd,
+    },
   ]
+}
+
+/**
+ * As etapas que criam a pasta android/ quando ela não existe (antes de abrir no Android Studio): as
+ * de `etapasDoApk` sem o Gradle, e no Capacitor sem o `cap sync` (o `cap add` já copia o app web).
+ *
+ * @param {{ tipo: TipoDeApk, gerenciador: string, scripts: Record<string, string>, plataforma?: NodeJS.Platform }} dados
+ * @returns {Etapa[]}
+ */
+export function etapasDoProjetoNativo(dados) {
+  return etapasDoApk({ ...dados, temAndroid: false }).filter(etapa => !etapa.subpasta && !etapa.args.includes('sync'))
 }
 
 /**
@@ -207,6 +235,7 @@ async function ambienteDoGradle(pasta, { executar, env, plataforma, existe }) {
  *   plataforma?: NodeJS.Platform,
  *   existe?: (caminho: string) => boolean,
  *   ip?: () => string | null,
+ *   abrir?: typeof abrirPrograma,
  *   escrever?: (texto: string) => void,
  * }} [dependencias]
  * @returns {Promise<number>} código de saída
@@ -221,13 +250,50 @@ export async function rodarApk(
     plataforma = process.platform,
     existe = existsSync,
     ip = ipDaRedeLocal,
+    abrir = abrirPrograma,
     escrever = texto => process.stdout.write(`${texto}\n`),
   } = {},
 ) {
-  if (!['expo', 'capacitor'].includes(tipo) || !['gerar', 'instalar'].includes(subcomando)) {
-    escrever(`Uso: apk.mjs gerar|instalar expo|capacitor … (recebi ${[subcomando, tipo].filter(Boolean).join(' ') || 'nada'}).`)
+  if (!['expo', 'capacitor'].includes(tipo) || !['gerar', 'instalar', 'studio'].includes(subcomando)) {
+    escrever(`Uso: apk.mjs gerar|instalar|studio expo|capacitor … (recebi ${[subcomando, tipo].filter(Boolean).join(' ') || 'nada'}).`)
 
     return 2
+  }
+
+  if (subcomando === 'studio') {
+    const [gerenciador = 'npm'] = args
+    const android = join(pasta, 'android')
+    const temAndroid = existe(android)
+    const studio = localizarAndroidStudio({ env, plataforma, existe })
+
+    if (!studio) {
+      escrever('Android Studio não encontrado. Instale-o (https://developer.android.com/studio) ou defina CAPACITOR_ANDROID_STUDIO_PATH com o caminho do executável.')
+
+      return 1
+    }
+    if (!temAndroid) {
+      if (faltaPlataformaAndroid(tipo, gerenciador, { pasta, temAndroid, existe, escrever })) {
+        return 1
+      }
+      escrever('Ainda não há a pasta android/: gerando o projeto nativo antes de abrir.')
+      const etapas = etapasDoProjetoNativo({ tipo, gerenciador, scripts: scriptsDe(pasta), plataforma })
+      if (!(await rodarEtapas(etapas, { pasta, env: {}, executarVisivel, plataforma, escrever }))) {
+        return 1
+      }
+    }
+
+    const [comando, argumentos] = comandoDoAndroidStudio(studio, android, plataforma)
+    if (!(await abrir(comando, argumentos, { cwd: pasta }))) {
+      escrever(`✖ Não consegui abrir o Android Studio (${linhaDeComando(comando, argumentos)}).`)
+
+      return 1
+    }
+    escrever(`✔ Android Studio abrindo ${android}. A primeira abertura sincroniza o Gradle e pode demorar.`)
+    if (temAndroid && tipo === 'capacitor') {
+      escrever('  Para levar o app web atualizado ao Android, rode o build e o `cap sync android` (a ação "Gerar APK de teste" já faz isso).')
+    }
+
+    return 0
   }
 
   const apk = join(pasta, caminhoDoApk(tipo))
@@ -236,10 +302,7 @@ export async function rodarApk(
     const [gerenciador = 'npm', variavel = '-'] = args
     const temAndroid = existe(join(pasta, 'android'))
 
-    if (tipo === 'capacitor' && !temAndroid && !existe(join(pasta, 'node_modules', '@capacitor', 'android'))) {
-      const [comando, argumentos] = gerenciador === 'npm' ? ['npm', ['install', '@capacitor/android']] : [gerenciador, ['add', '@capacitor/android']]
-      escrever(`O app não tem a plataforma Android do Capacitor. Instale com \`${linhaDeComando(comando, argumentos)}\` e gere de novo.`)
-
+    if (faltaPlataformaAndroid(tipo, gerenciador, { pasta, temAndroid, existe, escrever })) {
       return 1
     }
 
@@ -259,18 +322,8 @@ export async function rodarApk(
     avisos.forEach(aviso => escrever(aviso))
 
     const etapas = etapasDoApk({ tipo, gerenciador, scripts: scriptsDe(pasta), temAndroid, plataforma })
-    for (const [indice, etapa] of etapas.entries()) {
-      escrever(`[${indice + 1}/${etapas.length}] ${etapa.titulo} — ${linhaDeComando(etapa.comando, etapa.args)}`)
-      const codigo = await executarVisivel(etapa.comando, etapa.args, {
-        cwd: etapa.subpasta ? join(pasta, etapa.subpasta) : pasta,
-        env: gradle.env,
-        shell: precisaDeShell(plataforma),
-      })
-      if (codigo !== 0) {
-        escrever(`✖ ${etapa.titulo} falhou (código ${codigo}). A saída acima diz o motivo.`)
-
-        return 1
-      }
+    if (!(await rodarEtapas(etapas, { pasta, env: gradle.env, executarVisivel, plataforma, escrever }))) {
+      return 1
     }
 
     if (!existe(apk)) {
@@ -320,6 +373,37 @@ export async function rodarApk(
   }
 
   return falhas ? 1 : 0
+}
+
+/** Roda as etapas em ordem, com a saída visível; para na primeira que falha. */
+async function rodarEtapas(etapas, { pasta, env, executarVisivel, plataforma, escrever }) {
+  for (const [indice, etapa] of etapas.entries()) {
+    escrever(`[${indice + 1}/${etapas.length}] ${etapa.titulo} — ${linhaDeComando(etapa.comando, etapa.args)}`)
+    const codigo = await executarVisivel(etapa.comando, etapa.args, {
+      cwd: etapa.subpasta ? join(pasta, etapa.subpasta) : pasta,
+      env,
+      shell: precisaDeShell(plataforma),
+    })
+    if (codigo !== 0) {
+      escrever(`✖ ${etapa.titulo} falhou (código ${codigo}). A saída acima diz o motivo.`)
+
+      return false
+    }
+  }
+
+  return true
+}
+
+/** Capacitor sem android/ e sem o pacote @capacitor/android: ensina a instalar. */
+function faltaPlataformaAndroid(tipo, gerenciador, { pasta, temAndroid, existe, escrever }) {
+  if (tipo !== 'capacitor' || temAndroid || existe(join(pasta, 'node_modules', '@capacitor', 'android'))) {
+    return false
+  }
+
+  const [comando, argumentos] = gerenciador === 'npm' ? ['npm', ['install', '@capacitor/android']] : [gerenciador, ['add', '@capacitor/android']]
+  escrever(`O app não tem a plataforma Android do Capacitor. Instale com \`${linhaDeComando(comando, argumentos)}\` e tente de novo.`)
+
+  return true
 }
 
 /** O que fazer com os erros comuns do `adb install`. */
