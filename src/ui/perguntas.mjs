@@ -1,4 +1,4 @@
-// Perguntas no terminal (confirmar, escolher, texto, senha), sem dependências: lê as teclas com
+// Perguntas no terminal (confirmar, escolher, marcar, texto, senha), sem dependências: lê as teclas com
 // `readline.emitKeypressEvents` e redesenha o bloco da pergunta a cada tecla.
 //
 // `criarPerguntas` recebe entrada e saída, então os testes conversam com ele por streams falsos.
@@ -159,6 +159,62 @@ export function criarPerguntas({ entrada = process.stdin, saida = process.stdout
   }
 
   /**
+   * Várias opções da lista, com caixa de marcação (↑↓ anda, Espaço marca/desmarca, `a` marca ou
+   * desmarca todas, Enter confirma). Sem `marcado: false`, a opção começa marcada.
+   *
+   * @param {string} pergunta
+   * @param {(Opcao & { marcado?: boolean, detalhe?: string })[]} opcoes
+   * @param {{ dica?: string }} [extras]
+   * @returns {Promise<string[]>} os `valor` marcados, na ordem da lista
+   */
+  function marcar(pergunta, opcoes, { dica = '' } = {}) {
+    const marcados = opcoes.map(opcao => opcao.marcado !== false)
+    let atual = 0
+    const escolhidos = () => opcoes.filter((_, i) => marcados[i])
+
+    return sessao(
+      final => {
+        if (final) {
+          const lista = escolhidos()
+
+          return `${titulo(pergunta, true)} ${cores.suave(lista.length ? lista.map(({ rotulo }) => rotulo).join(', ') : 'nenhum')}`
+        }
+
+        return [
+          titulo(pergunta, false),
+          ...(dica ? [`  ${cores.suave(dica)}`] : []),
+          ...opcoes.map((opcao, i) => {
+            const caixa = marcados[i] ? cores.verde('◉') : cores.suave('◯')
+            const rotulo = i === atual ? cores.ciano(opcao.rotulo) : opcao.rotulo
+            const detalhe = opcao.detalhe ? ` ${cores.suave(opcao.detalhe)}` : ''
+
+            return `  ${i === atual ? cores.ciano('›') : ' '} ${caixa} ${rotulo}${detalhe}`
+          }),
+          cores.suave('  ↑↓ anda · Espaço marca/desmarca · a marca todas · Enter confirma'),
+        ].join('\n')
+      },
+      ({ texto, nome }, { terminar, redesenhar }) => {
+        if (nome === 'up' || nome === 'k') {
+          atual = (atual - 1 + opcoes.length) % opcoes.length
+        } else if (nome === 'down' || nome === 'j' || nome === 'tab') {
+          atual = (atual + 1) % opcoes.length
+        } else if (nome === 'space' || texto === ' ') {
+          marcados[atual] = !marcados[atual]
+        } else if (texto.toLowerCase() === 'a') {
+          marcados.fill(!marcados.every(Boolean))
+        } else if (nome === 'return' || nome === 'enter') {
+          terminar(escolhidos().map(({ valor }) => valor))
+
+          return
+        } else {
+          return
+        }
+        redesenhar()
+      },
+    )
+  }
+
+  /**
    * Texto livre. `validar` devolve a mensagem de erro, ou null/'' se o valor serve.
    *
    * @param {string} pergunta
@@ -208,6 +264,7 @@ export function criarPerguntas({ entrada = process.stdin, saida = process.stdout
     interativo: Boolean(entrada.isTTY && saida.isTTY),
     confirmar,
     escolher,
+    marcar,
     texto,
     senha,
   }

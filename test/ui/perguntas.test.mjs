@@ -71,6 +71,49 @@ describe('criarPerguntas', () => {
     assert.equal(await segunda.perguntas.escolher('Qual?', opcoes, { padrao: 'b' }), 'b')
   })
 
+  it('marcar: tudo marcado por padrão; Enter confirma', async () => {
+    const opcoes = [
+      { valor: 'a', rotulo: 'A' },
+      { valor: 'b', rotulo: 'B' },
+      { valor: 'c', rotulo: 'C', marcado: false },
+    ]
+    const { perguntas, digitar } = comTeclado(TECLAS.enter)
+    digitar()
+
+    assert.deepEqual(await perguntas.marcar('O quê?', opcoes), ['a', 'b'])
+  })
+
+  it('marcar: Espaço desmarca/marca a da vez; `a` alterna todas', async () => {
+    const opcoes = [
+      { valor: 'a', rotulo: 'A' },
+      { valor: 'b', rotulo: 'B' },
+      { valor: 'c', rotulo: 'C' },
+    ]
+    const desmarcando = comTeclado(' ', TECLAS.baixo, TECLAS.baixo, ' ', TECLAS.enter)
+    desmarcando.digitar()
+    assert.deepEqual(await desmarcando.perguntas.marcar('O quê?', opcoes), ['b'])
+
+    const nenhuma = comTeclado('a', TECLAS.enter)
+    nenhuma.digitar()
+    assert.deepEqual(await nenhuma.perguntas.marcar('O quê?', opcoes), [])
+
+    const todas = comTeclado(' ', 'a', TECLAS.enter)
+    todas.digitar()
+    assert.deepEqual(await todas.perguntas.marcar('O quê?', opcoes), ['a', 'b', 'c'])
+  })
+
+  it('marcar mostra o detalhe na lista e o resumo no fim', async () => {
+    const { perguntas, saida, digitar } = comTeclado(TECLAS.baixo, ' ', TECLAS.enter)
+    digitar()
+    await perguntas.marcar('O quê?', [
+      { valor: 'a', rotulo: 'Composer', detalhe: '(já instalado)' },
+      { valor: 'b', rotulo: 'Frontend' },
+    ])
+
+    assert.match(saida.texto(), /◉ Composer \(já instalado\)/)
+    assert.match(saida.texto(), /✔ O quê\? Composer$/m)
+  })
+
   it('texto: digita, apaga e usa o padrão quando vazio', async () => {
     const digitado = comTeclado('l', 'o', 'j', 'x', TECLAS.apagar, 'a', TECLAS.enter)
     digitado.digitar()

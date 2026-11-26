@@ -99,6 +99,7 @@ export const familiaNode = {
         `Confira sua conexão com a internet e se o \`${gerenciador} --version\` funciona.`,
         `Rode \`${gerenciador} install\` dentro de ${grupo.pasta}/ para ver a saída completa.`,
       ],
+      jaInstalado: () => existsSync(join(grupo.cwd, 'node_modules')),
     }
   },
 

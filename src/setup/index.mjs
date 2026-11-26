@@ -6,6 +6,9 @@
 //   [n/N] .env dos frontends apontando para a API local
 //   [n/N] check-up final (o doctor)
 //
+// Antes de começar, mostra a lista das etapas (menos ferramentas e check-up) com tudo marcado; o dev
+// desmarca o que não quer agora. `--tudo` (ou sem terminal interativo) roda tudo sem perguntar.
+//
 // Porta do `setup.mjs` + `SetupCommand.php` do FoodOS. Pode rodar de novo: continua de onde parou.
 import { rodarDoctor } from '../doctor/index.mjs'
 import { precisaDeShell } from '../ambiente/executar.mjs'
@@ -22,20 +25,27 @@ import { boasVindas } from './boas-vindas.mjs'
 const RODAPE = 'Depois rode `codify setup` de novo.'
 
 /**
+ * @typedef {object} EtapaDoSetup uma linha da lista "o que vou fazer" (e um [n/N] na execução)
+ * @property {string} titulo
+ * @property {string} porque
+ * @property {string} [detalhe]                    aparece ao lado na lista (ex.: "já instalado")
+ * @property {() => Promise<boolean>} executar     false = parou (já explicou o motivo)
+ */
+
+/**
  * @param {import('../presets/tipos.mjs').Contexto} contexto  com todos os serviços (filtrar: false)
+ * @param {{ tudo?: boolean }} [opcoes]  tudo = não pergunta o que rodar (roda todas as etapas)
  * @returns {Promise<number>} código de saída
  */
-export async function rodarSetup(contexto) {
+export async function rodarSetup(contexto, opcoes = {}) {
   const inicio = Date.now()
   const { saida, estilo, grupos } = contexto
   const mensagens = criarMensagens(saida, estilo)
 
   await boasVindas(contexto)
 
-  const instalacoes = grupos.map(grupo => ({ grupo, etapa: grupo.familia.instalacao(grupo, contexto) })).filter(({ etapa }) => etapa)
-  const configuracoes = grupos.flatMap(grupo => (grupo.familia.configuracao?.(grupo, contexto) ?? []).filter(etapa => !etapa.pular?.()))
-  const frontends = grupos.filter(grupo => grupo.familia.frontend)
-  const total = instalacoes.length + configuracoes.length + (frontends.length ? 1 : 0) + 1
+  const etapas = await escolherEtapas(montarEtapas(contexto), contexto, opcoes)
+  const total = etapas.length + 1
   let numero = 0
   const cabecalho = (titulo, porque) => {
     numero++
@@ -46,29 +56,11 @@ export async function rodarSetup(contexto) {
     return 1
   }
 
-  for (const { grupo, etapa } of instalacoes) {
+  for (const etapa of etapas) {
     cabecalho(etapa.titulo, etapa.porque)
-    if (!(await instalar(etapa, grupo.cwd, contexto))) {
+    if (!(await etapa.executar())) {
       return 1
     }
-  }
-
-  for (const etapa of configuracoes) {
-    cabecalho(etapa.titulo, etapa.porque)
-    if (!(await etapa.executar(contexto))) {
-      return 1
-    }
-    saida.write('\n')
-  }
-
-  if (frontends.length) {
-    cabecalho('Frontend', 'Configurando o .env dos apps para conversarem com a API local (e com o tempo real, se houver).')
-    for (const frontend of frontends) {
-      const extras = Object.assign({}, ...grupos.map(grupo => grupo.familia.extrasDoFrontend?.(frontend.servicos[0], grupo, contexto) ?? {}))
-      const feito = prepararEnvDoFrontend(frontend, contexto, extras)
-      ;(feito.length ? feito : [`${frontend.pasta}/.env já estava configurado.`]).forEach(texto => mensagens.ok(texto))
-    }
-    saida.write('\n')
   }
 
   cabecalho('Check-up final', 'Conferindo se chaves, banco, portas e variáveis estão prontos para o `codify dev`.')
@@ -91,6 +83,88 @@ export async function rodarSetup(contexto) {
   saida.write(`  Agora é só rodar ${estilo.verde('codify dev')} e abrir o navegador. Bom código! 🚀  ${estilo.suave('— equipe CodifyTech')}\n\n`)
 
   return 0
+}
+
+/**
+ * Tudo o que o setup pode fazer, na ordem: pacotes de cada pasta, configuração de cada backend
+ * (só as que têm o que fazer) e o .env dos frontends. O check-up final fica fora: sempre roda.
+ *
+ * @returns {EtapaDoSetup[]}
+ */
+export function montarEtapas(contexto) {
+  const { saida, estilo, grupos } = contexto
+  const mensagens = criarMensagens(saida, estilo)
+  const frontends = grupos.filter(grupo => grupo.familia.frontend)
+
+  const instalacoes = grupos.flatMap(grupo => {
+    const etapa = grupo.familia.instalacao(grupo, contexto)
+
+    return etapa
+      ? [{ titulo: etapa.titulo, porque: etapa.porque, detalhe: etapa.jaInstalado?.() ? 'já instalado' : '', executar: () => instalar(etapa, grupo.cwd, contexto) }]
+      : []
+  })
+
+  const configuracoes = grupos
+    .flatMap(grupo => grupo.familia.configuracao?.(grupo, contexto) ?? [])
+    .filter(etapa => !etapa.pular?.())
+    .map(etapa => ({
+      titulo: etapa.titulo,
+      porque: etapa.porque,
+      async executar() {
+        const ok = await etapa.executar(contexto)
+        if (ok) {
+          saida.write('\n')
+        }
+
+        return ok
+      },
+    }))
+
+  const frontend = {
+    titulo: 'Frontend',
+    porque: 'Configurando o .env dos apps para conversarem com a API local (e com o tempo real, se houver).',
+    async executar() {
+      for (const app of frontends) {
+        const extras = Object.assign({}, ...grupos.map(grupo => grupo.familia.extrasDoFrontend?.(app.servicos[0], grupo, contexto) ?? {}))
+        const feito = prepararEnvDoFrontend(app, contexto, extras)
+        ;(feito.length ? feito : [`${app.pasta}/.env já estava configurado.`]).forEach(texto => mensagens.ok(texto))
+      }
+      saida.write('\n')
+
+      return true
+    },
+  }
+
+  return [...instalacoes, ...configuracoes, ...(frontends.length ? [frontend] : [])]
+}
+
+/**
+ * Mostra a lista com tudo marcado e deixa o dev desmarcar o que não quer agora (ex.: pacotes que
+ * acabou de instalar). Sem terminal interativo, ou com `--tudo`, roda todas sem perguntar.
+ *
+ * @param {EtapaDoSetup[]} etapas
+ * @returns {Promise<EtapaDoSetup[]>}
+ */
+async function escolherEtapas(etapas, contexto, { tudo = false } = {}) {
+  const { perguntas, saida, estilo } = contexto
+
+  if (tudo || !perguntas.interativo || etapas.length === 0) {
+    return etapas
+  }
+
+  const escolhidas = await perguntas.marcar(
+    'O que você quer que eu faça agora?',
+    etapas.map(({ titulo, detalhe }, i) => ({ valor: String(i), rotulo: titulo, detalhe: detalhe ? `(${detalhe})` : '' })),
+    { dica: 'Tudo vem marcado. Desmarque o que já está pronto para ganhar tempo; o check-up final sempre roda.' },
+  )
+  saida.write('\n')
+
+  const lista = etapas.filter((_, i) => escolhidas.includes(String(i)))
+  if (lista.length < etapas.length) {
+    saida.write(`  ${estilo.suave(`Pulando: ${etapas.filter(etapa => !lista.includes(etapa)).map(({ titulo }) => titulo).join(', ')}.`)}\n\n`)
+  }
+
+  return lista
 }
 
 /** [0/N]: o que cada família precisa no PATH, com a versão encontrada. Falta algo → para aqui. */

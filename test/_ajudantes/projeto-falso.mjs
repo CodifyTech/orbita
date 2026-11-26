@@ -5,12 +5,16 @@ import { montarContexto } from '../../src/projeto/contexto.mjs'
 import { criarEstilo } from '../../src/ui/estilo.mjs'
 import { criarProjetoTemporario, criarSaidaFalsa, TERMINAL_SIMPLES } from './saida-falsa.mjs'
 
-/** Perguntas com respostas prontas, na ordem (confirmar → true/false, escolher/texto → valor). */
+/**
+ * Perguntas com respostas prontas, na ordem (confirmar → true/false, escolher/texto → valor,
+ * marcar → valores). `marcar` com a fila vazia responde como um Enter: o que veio marcado.
+ */
 export function perguntasProntas(respostas = []) {
   const fila = [...respostas]
   const proxima = async () => fila.shift()
+  const marcar = async (_pergunta, opcoes) => (fila.length ? fila.shift() : opcoes.filter(opcao => opcao.marcado !== false).map(({ valor }) => valor))
 
-  return { interativo: true, confirmar: proxima, escolher: proxima, texto: proxima, senha: proxima, pendentes: fila }
+  return { interativo: true, confirmar: proxima, escolher: proxima, marcar, texto: proxima, senha: proxima, pendentes: fila }
 }
 
 /**

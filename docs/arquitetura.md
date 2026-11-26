@@ -134,7 +134,7 @@ diagnosticado depois dos backends e das portas, ganha o `.env` no `setup` e é a
 | `doctor/` | `diagnostico.mjs` junta famílias e portas; `reparo.mjs` conserta a porta e delega o resto à família; `index.mjs` faz até 6 rodadas de diagnóstico → reparo → diagnóstico |
 | `plano/` | `portas.mjs` resolve porta ocupada antes de subir (trocar, encerrar, pular, cancelar); `montar.mjs` gera o Plano |
 | `parar/` | `alvos.mjs`: função pura que decide quem encerrar (portas + 10 seguintes, sessão do dev, só php/node/bun) |
-| `setup/` | ferramentas → instalação (spinner) → configuração das famílias → `.env` dos frontends → check-up |
+| `setup/` | lista das etapas (tudo marcado; o dev desmarca, `--tudo` pula a lista) → ferramentas → instalação (spinner) → configuração das famílias → `.env` dos frontends → check-up |
 | `init/` | `detectar.mjs` examina as pastas pelo conteúdo; `gerar.mjs` escreve a config e os scripts |
 
 ### `src/painel/`

@@ -55,6 +55,51 @@ describe('rodarSetup', () => {
     assert.equal(readFileSync(join(contexto.projeto.raiz, 'frontend', '.env'), 'utf8'), '')
   })
 
+  it('mostra a lista com tudo marcado e pula o que o dev desmarcou', async () => {
+    const porta = await portaLivre()
+    const { executar, chamadas } = executorFalso()
+    const perguntas = perguntasProntas()
+    let lista
+    perguntas.marcar = async (_pergunta, opcoes) => {
+      lista = opcoes
+
+      return ['1']
+    }
+    const contexto = contextoFalso(
+      { gerenciador: 'bun', servicos: { web: { preset: 'vite', cwd: 'frontend', porta } } },
+      { 'frontend/package.json': '{}', 'frontend/node_modules/.keep': '' },
+      { filtrar: false, executar, perguntas },
+    )
+
+    assert.equal(await rodarSetup(contexto), 0)
+
+    assert.deepEqual(
+      lista.map(({ rotulo, detalhe }) => [rotulo, detalhe]),
+      [['Pacotes de frontend', '(já instalado)'], ['Frontend', '']],
+    )
+    assert.ok(lista.every(opcao => opcao.marcado !== false))
+    assert.ok(!chamadas.includes('bun install'))
+    const texto = contexto.saida.texto()
+    assert.match(texto, /Pulando: Pacotes de frontend\./)
+    assert.match(texto, /\[1\/2\] Frontend/)
+    assert.match(texto, /\[2\/2\] Check-up final/)
+  })
+
+  it('com --tudo não pergunta e roda todas as etapas', async () => {
+    const porta = await portaLivre()
+    const { executar, chamadas } = executorFalso()
+    const perguntas = perguntasProntas()
+    perguntas.marcar = async () => assert.fail('não devia perguntar')
+    const contexto = contextoFalso(
+      { gerenciador: 'bun', servicos: { web: { preset: 'vite', cwd: 'frontend', porta } } },
+      { 'frontend/package.json': '{}', 'frontend/node_modules/.keep': '' },
+      { filtrar: false, executar, perguntas },
+    )
+
+    assert.equal(await rodarSetup(contexto, { tudo: true }), 0)
+    assert.ok(chamadas.includes('bun install'))
+  })
+
   it('ferramenta faltando para no [0/N] com a dica de instalação', async () => {
     const { executar, chamadas } = executorFalso({ falhar: 'bun' })
     const contexto = contextoFalso({ gerenciador: 'bun', servicos: { web: { preset: 'vite', cwd: 'frontend' } } }, {}, { filtrar: false, executar })

@@ -10,7 +10,7 @@
  * @property {import('./tipos.mjs').Comando[]} comandos           todos os comandos registrados
  * @property {NodeJS.ReadableStream & { isTTY?: boolean }} entrada  de onde ler as teclas (stdin)
  * @property {{ write(texto: string): unknown }} saida            onde escrever (stdout, ou um falso nos testes)
- * @property {ReturnType<typeof import('../ui/perguntas.mjs').criarPerguntas>} perguntas  confirmar, escolher, texto, senha
+ * @property {ReturnType<typeof import('../ui/perguntas.mjs').criarPerguntas>} perguntas  confirmar, escolher, marcar, texto, senha
  * @property {ReturnType<typeof import('../ui/estilo.mjs').criarEstilo>} estilo
  * @property {import('../ui/terminal.mjs').Terminal} terminal
  * @property {Record<string, string | undefined>} env

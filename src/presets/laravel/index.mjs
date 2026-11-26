@@ -1,6 +1,7 @@
 // Família "laravel": a API (php -S com o nosso roteador) e os processos que moram na mesma pasta: fila,
 // Horizon, scheduler, Reverb e Pail. O que só o Laravel sabe vem do ambiente.php (consulta.mjs).
 // Porta do `DevServiceProvider.php` e do `config/dev.php` do FoodOS.
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { gravarEnv } from '../../ambiente/env.mjs'
 import { linhaDeComando } from '../../ambiente/executar.mjs'
@@ -193,6 +194,7 @@ export const familiaLaravel = {
       'Confira a versão do PHP com `php -v`.',
       `Rode \`composer install\` dentro de ${grupo.pasta}/ para ver a saída completa.`,
     ],
+    jaInstalado: () => existsSync(join(grupo.cwd, 'vendor', 'autoload.php')),
   }),
 
   configuracao: configuracaoLaravel,

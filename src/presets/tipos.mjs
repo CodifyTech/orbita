@@ -75,6 +75,7 @@
  * @property {string[]} args
  * @property {string} texto                        o que o spinner diz enquanto roda
  * @property {string[]} passosSeFalhar             "Como resolver", numerado
+ * @property {() => boolean} [jaInstalado]        true = a pasta já tem os pacotes (só informa na lista do setup)
  */
 
 /**
