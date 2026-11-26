@@ -6,7 +6,7 @@
 import { join, relative } from 'node:path'
 import { gravarEnv } from '../ambiente/env.mjs'
 import { chaveDaPorta } from './preferencias.mjs'
-import { apiLocal, apontaParaEstaMaquina, envDoFrontend, hostParaAcesso } from './urls.mjs'
+import { apiLocal, apontaParaEstaMaquina, comOrigem, envDoFrontend, hostParaAcesso } from './urls.mjs'
 
 /** Onde fica a porta preferida deste serviço nesta máquina. */
 export function ondeFicaAPorta(servico, contexto) {
@@ -19,13 +19,15 @@ function frontendsQueApontamParaAApi(contexto, api) {
 
   for (const servico of contexto.servicos) {
     const variavel = servico.preset?.variavelDaApi
+    const atual = variavel ? (envDoFrontend(servico.cwd)[variavel] ?? '') : ''
 
-    if (variavel && apontaParaEstaMaquina(envDoFrontend(servico.cwd)[variavel] ?? '', [api.servico.host])) {
-      pastas.set(servico.cwd, variavel)
+    if (variavel && apontaParaEstaMaquina(atual, [api.servico.host])) {
+      pastas.set(servico.cwd, { variavel, atual })
     }
   }
 
-  return [...pastas.entries()].map(([cwd, variavel]) => ({ cwd, variavel }))
+  // `atual` guarda o caminho (ex.: /api) que a URL nova precisa manter.
+  return [...pastas.entries()].map(([cwd, { variavel, atual }]) => ({ cwd, variavel, atual }))
 }
 
 /**
@@ -46,8 +48,8 @@ export function gravarPortaPermanente(servico, nova, contexto) {
   servico.familia.gravarPorta?.(servico, nova, contexto)
 
   // O frontend sempre no .env.local: o app lê por cima do .env e o git ignora.
-  for (const { cwd, variavel } of frontends) {
-    gravarEnv(join(cwd, '.env.local'), variavel, `http://${hostParaAcesso(servico.host)}:${nova}`)
+  for (const { cwd, variavel, atual } of frontends) {
+    gravarEnv(join(cwd, '.env.local'), variavel, comOrigem(atual, `http://${hostParaAcesso(servico.host)}:${nova}`))
   }
 
   return relative(contexto.projeto.raiz, arquivo).replaceAll('\\', '/')
@@ -67,14 +69,14 @@ export function trocarPortaNaExecucao(servico, nova, contexto) {
   servico.porta = nova
   Object.assign(contexto.envDaExecucao, env)
 
-  for (const { variavel } of frontends) {
-    contexto.envDaExecucao[variavel] = `http://${hostParaAcesso(servico.host)}:${nova}`
+  for (const { variavel, atual } of frontends) {
+    contexto.envDaExecucao[variavel] = comOrigem(atual, `http://${hostParaAcesso(servico.host)}:${nova}`)
   }
 
   if (frontends.length) {
     return `${detalhe}; o frontend já aponta para ela`
   }
-  if (servico.familia.nome === 'node') {
+  if (servico.familia.frontend) {
     return `${detalhe}; abra http://localhost:${nova}`
   }
 

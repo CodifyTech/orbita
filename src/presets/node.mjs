@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gravarEnv, lerEnv } from '../ambiente/env.mjs'
 import { versaoDe } from '../ambiente/ferramentas.mjs'
-import { apiLocal, apontaParaEstaMaquina, envDoFrontend } from '../projeto/urls.mjs'
+import { apiLocal, apontaParaEstaMaquina, envDoFrontend, urlDaApiDoApp } from '../projeto/urls.mjs'
 import { PADROES_NODE } from './padroes.mjs'
 
 const DICAS_DE_INSTALACAO = {
@@ -73,6 +73,7 @@ export const ehFrontendVite = servico => ['vite', 'ionic'].includes(servico.pres
 /** @type {import('./tipos.mjs').Familia} */
 export const familiaNode = {
   nome: 'node',
+  frontend: true,
 
   ferramentas(grupo, { projeto }) {
     const { gerenciador } = projeto.config
@@ -83,28 +84,7 @@ export const familiaNode = {
     ]
   },
 
-  async diagnosticar(grupo, contexto) {
-    const { gerenciador } = contexto.projeto.config
-    const itens = []
-
-    if (!existsSync(grupo.cwd)) {
-      return [{ estado: 'erro', item: rotulo(grupo), detalhe: `pasta não encontrada: ${grupo.pasta}`, reparo: null }]
-    }
-
-    contexto.cacheDeVersoes ??= {}
-    contexto.cacheDeVersoes[gerenciador] ??= await versaoDe(gerenciador, ['--version'], contexto)
-    if (!contexto.cacheDeVersoes[gerenciador]) {
-      itens.push({ estado: 'erro', item: gerenciador, detalhe: `não está no PATH — ${DICAS_DE_INSTALACAO[gerenciador]}`, reparo: null })
-    }
-
-    if (!existsSync(join(grupo.cwd, 'node_modules'))) {
-      itens.push({ estado: 'erro', item: rotulo(grupo), detalhe: 'sem node_modules — rode `codify setup`', reparo: null })
-
-      return itens
-    }
-
-    return [...itens, ...diagnosticarApi(grupo, contexto)]
-  },
+  diagnosticar: (grupo, contexto) => diagnosticarApp(grupo, contexto),
 
   instalacao(grupo, contexto) {
     const { gerenciador } = contexto.projeto.config
@@ -122,30 +102,71 @@ export const familiaNode = {
     }
   },
 
-  paraOPlano(grupo, { projeto }) {
-    const { gerenciador } = projeto.config
-    const scripts = scriptsDaPasta(grupo.cwd)
-    const acoes = [
-      { titulo: `Instalar pacotes (${grupo.pasta})`, detalhe: `${gerenciador} install`, comando: `${gerenciador} install`, cwd: grupo.cwd },
-      ...['typecheck', 'lint', 'test']
-        .filter(script => scripts[script])
-        .map(script => ({ titulo: `${script} (${grupo.pasta})`, detalhe: comandoDoScript(gerenciador, script), comando: comandoDoScript(gerenciador, script), cwd: grupo.cwd })),
-    ]
+  paraOPlano: (grupo, contexto) => planoDoApp(grupo, contexto),
+}
 
-    return {
-      acoes,
-      alvos: [
-        {
-          nome: grupo.pasta,
-          cwd: grupo.cwd,
-          cor: grupo.servicos[0].preset?.cor ?? [52, 211, 153],
-          exemplo: `ex.: ${comandoDoScript(gerenciador, scripts.typecheck ? 'typecheck' : 'build')}`,
-          atalho: null,
-          servicos: grupo.servicos.map(servico => servico.nome),
-        },
-      ],
-    }
-  },
+/**
+ * O diagnóstico de um app Node: pasta, gerenciador no PATH, node_modules e a variável da API.
+ * Exportado para outras famílias de frontend (expo) somarem o que é delas.
+ *
+ * @param {import('./tipos.mjs').Grupo} grupo
+ * @param {import('./tipos.mjs').Contexto} contexto
+ * @param {{ hostsExtras?: string[] }} [opcoes]  outros nomes desta máquina (ex.: o IP da rede local)
+ * @returns {Promise<import('./tipos.mjs').Item[]>}
+ */
+export async function diagnosticarApp(grupo, contexto, { hostsExtras = [] } = {}) {
+  const { gerenciador } = contexto.projeto.config
+  const itens = []
+
+  if (!existsSync(grupo.cwd)) {
+    return [{ estado: 'erro', item: rotulo(grupo), detalhe: `pasta não encontrada: ${grupo.pasta}`, reparo: null }]
+  }
+
+  contexto.cacheDeVersoes ??= {}
+  contexto.cacheDeVersoes[gerenciador] ??= await versaoDe(gerenciador, ['--version'], contexto)
+  if (!contexto.cacheDeVersoes[gerenciador]) {
+    itens.push({ estado: 'erro', item: gerenciador, detalhe: `não está no PATH — ${DICAS_DE_INSTALACAO[gerenciador]}`, reparo: null })
+  }
+
+  if (!existsSync(join(grupo.cwd, 'node_modules'))) {
+    itens.push({ estado: 'erro', item: rotulo(grupo), detalhe: 'sem node_modules — rode `codify setup`', reparo: null })
+
+    return itens
+  }
+
+  return [...itens, ...diagnosticarApi(grupo, contexto, hostsExtras)]
+}
+
+/**
+ * O que um app Node põe no plano: instalar pacotes, os scripts typecheck/lint/test que existirem e o
+ * alvo do comando livre.
+ *
+ * @param {import('./tipos.mjs').Grupo} grupo
+ * @param {import('./tipos.mjs').Contexto} contexto
+ */
+export function planoDoApp(grupo, { projeto }) {
+  const { gerenciador } = projeto.config
+  const scripts = scriptsDaPasta(grupo.cwd)
+  const acoes = [
+    { titulo: `Instalar pacotes (${grupo.pasta})`, detalhe: `${gerenciador} install`, comando: `${gerenciador} install`, cwd: grupo.cwd },
+    ...['typecheck', 'lint', 'test']
+      .filter(script => scripts[script])
+      .map(script => ({ titulo: `${script} (${grupo.pasta})`, detalhe: comandoDoScript(gerenciador, script), comando: comandoDoScript(gerenciador, script), cwd: grupo.cwd })),
+  ]
+
+  return {
+    acoes,
+    alvos: [
+      {
+        nome: grupo.pasta,
+        cwd: grupo.cwd,
+        cor: grupo.servicos[0].preset?.cor ?? [52, 211, 153],
+        exemplo: `ex.: ${comandoDoScript(gerenciador, scripts.typecheck ? 'typecheck' : 'build')}`,
+        atalho: null,
+        servicos: grupo.servicos.map(servico => servico.nome),
+      },
+    ],
+  }
 }
 
 /**
@@ -161,6 +182,7 @@ export function prepararEnvDoFrontend(grupo, contexto, extras = {}) {
   const arquivo = join(grupo.cwd, '.env')
   const novo = !existsSync(arquivo)
   const variavel = grupo.servicos[0].preset?.variavelDaApi
+  const url = api && variavel ? urlDaApiDoApp(api, grupo.cwd, variavel) : null
 
   if (novo) {
     const exemplo = join(grupo.cwd, '.env.example')
@@ -169,7 +191,7 @@ export function prepararEnvDoFrontend(grupo, contexto, extras = {}) {
 
   const atuais = lerEnv(arquivo)
   const locais = {
-    ...(api && variavel ? { [variavel]: api.url } : {}),
+    ...(url ? { [variavel]: url } : {}),
     ...extras,
     // Só preenche o nome do app quando o projeto usa a variável (ela existe, vazia, no .env).
     ...(variavel?.startsWith('VITE_') && 'VITE_APP_NAME' in atuais ? { VITE_APP_NAME: contexto.projeto.config.nome } : {}),
@@ -191,7 +213,7 @@ export function prepararEnvDoFrontend(grupo, contexto, extras = {}) {
   const outraChave = Object.entries(extras).some(([chave, valor]) => chave.endsWith('_KEY') && env[chave] !== valor)
 
   if (!existsSync(local) && (outraApi || outraChave)) {
-    const valores = { ...(api && variavel ? { [variavel]: api.url } : {}), ...Object.fromEntries(Object.entries(extras).filter(([chave]) => chave.endsWith('_KEY'))) }
+    const valores = { ...(url ? { [variavel]: url } : {}), ...Object.fromEntries(Object.entries(extras).filter(([chave]) => chave.endsWith('_KEY'))) }
     writeFileSync(
       local,
       [
@@ -201,13 +223,13 @@ export function prepararEnvDoFrontend(grupo, contexto, extras = {}) {
         '',
       ].join('\n'),
     )
-    feito.push(`${grupo.pasta}/.env.local criado: o app vai usar a API local (${api?.url ?? 'local'}).`)
+    feito.push(`${grupo.pasta}/.env.local criado: o app vai usar a API local (${url ?? 'local'}).`)
   }
 
   return feito
 }
 
-function diagnosticarApi(grupo, contexto) {
+function diagnosticarApi(grupo, contexto, hostsExtras = []) {
   const api = apiLocal(contexto.servicos)
   const variavel = grupo.servicos[0].preset?.variavelDaApi
 
@@ -216,17 +238,18 @@ function diagnosticarApi(grupo, contexto) {
   }
 
   const valor = envDoFrontend(grupo.cwd)[variavel] ?? ''
-  const hostExtra = [api.servico.host]
+  const hostExtra = [api.servico.host, ...hostsExtras]
+  const url = urlDaApiDoApp(api, grupo.cwd, variavel)
 
   if (valor === '') {
-    return [{ estado: 'aviso', item: variavel, detalhe: `vazia em ${grupo.pasta}/.env — use ${api.url}`, reparo: null }]
+    return [{ estado: 'aviso', item: variavel, detalhe: `vazia em ${grupo.pasta}/.env — use ${url}`, reparo: null }]
   }
   if (!apontaParaEstaMaquina(valor, hostExtra)) {
     return [
       {
         estado: 'aviso',
         item: variavel,
-        detalhe: `o app vai falar com ${valor}, não com a API local (${api.url}). Para apontar só na sua máquina, crie ${grupo.pasta}/.env.local com ${variavel}=${api.url}`,
+        detalhe: `o app vai falar com ${valor}, não com a API local (${url}). Para apontar só na sua máquina, crie ${grupo.pasta}/.env.local com ${variavel}=${url}`,
         reparo: null,
       },
     ]

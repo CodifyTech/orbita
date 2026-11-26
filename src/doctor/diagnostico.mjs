@@ -8,8 +8,8 @@ import { descrever, dono, emUso } from '../ambiente/portas.mjs'
  */
 export async function diagnosticar(contexto) {
   // Backends primeiro, depois as portas, depois os frontends (que dependem da API e das portas).
-  const backends = contexto.grupos.filter(grupo => grupo.familia.nome !== 'node')
-  const frontends = contexto.grupos.filter(grupo => grupo.familia.nome === 'node')
+  const backends = contexto.grupos.filter(grupo => !grupo.familia.frontend)
+  const frontends = contexto.grupos.filter(grupo => grupo.familia.frontend)
   const dosGrupos = async grupos => (await Promise.all(grupos.map(grupo => grupo.familia.diagnosticar(grupo, contexto)))).flat()
 
   return [...(await dosGrupos(backends)), ...(await diagnosticarPortas(contexto.servicos)), ...(await dosGrupos(frontends))]

@@ -14,3 +14,9 @@ export const PADROES_DOTNET = {
   erro: '\\bfail\\b|\\berror\\b|Unhandled exception|Exception',
   aviso: '\\bwarn\\b|warning',
 }
+
+// Metro/Expo: além do próprio Metro, o log traz o console do aparelho (" ERROR  …", " WARN  …").
+export const PADROES_EXPO = {
+  erro: 'Bundling failed|Unable to resolve|\\bERROR\\b|\\bError:|EADDRINUSE|ECONNREFUSED|Uncaught|\\bErro\\b',
+  aviso: '\\bWARN\\b|\\bwarning\\b|deprecated',
+}

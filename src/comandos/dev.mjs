@@ -54,6 +54,12 @@ export default {
       }
     }
 
+    if (!opcoes.plano) {
+      const mensagens = criarMensagens(saida, estilo)
+      const feitos = await Promise.all(contexto.grupos.map(grupo => grupo.familia.aoSubir?.(grupo, contexto) ?? []))
+      feitos.flat().forEach(texto => mensagens.ok(texto))
+    }
+
     const plano = montarPlano(contexto, { reiniciar: !opcoes['no-restart'] })
 
     if (typeof opcoes.plano === 'string') {

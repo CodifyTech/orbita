@@ -46,8 +46,8 @@ export function montarPlano(contexto, { reiniciar }) {
  */
 export function processoDoPlano(servico, contexto) {
   const { preset, porta } = servico
-  // Apps Node (Vite no Windows) escutam às vezes só no IPv6: "localhost" acha os dois.
-  const host = servico.familia.nome === 'node' ? 'localhost' : hostParaAcesso(servico.host)
+  // Frontends Node (Vite no Windows) escutam às vezes só no IPv6: "localhost" acha os dois.
+  const host = servico.familia.frontend ? 'localhost' : hostParaAcesso(servico.host)
 
   return {
     nome: servico.nome,

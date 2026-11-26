@@ -34,7 +34,7 @@ export async function rodarSetup(contexto) {
 
   const instalacoes = grupos.map(grupo => ({ grupo, etapa: grupo.familia.instalacao(grupo, contexto) })).filter(({ etapa }) => etapa)
   const configuracoes = grupos.flatMap(grupo => (grupo.familia.configuracao?.(grupo, contexto) ?? []).filter(etapa => !etapa.pular?.()))
-  const frontends = grupos.filter(grupo => grupo.familia.nome === 'node')
+  const frontends = grupos.filter(grupo => grupo.familia.frontend)
   const total = instalacoes.length + configuracoes.length + (frontends.length ? 1 : 0) + 1
   let numero = 0
   const cabecalho = (titulo, porque) => {

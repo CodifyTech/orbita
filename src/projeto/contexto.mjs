@@ -31,6 +31,7 @@ export function montarContexto(projeto, { opcoes = {}, filtrar = true, env = pro
     grupos: agrupar(servicos),
     preferencias,
     php: binarioDoPhp(env),
+    env,
     executar,
     envDaExecucao: {},
     ...resto,

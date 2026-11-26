@@ -28,6 +28,35 @@ export const ARQUIVOS_ENV_DO_FRONTEND = ['.env', '.env.local', '.env.development
 export const envDoFrontend = pasta => lerEnvs(ARQUIVOS_ENV_DO_FRONTEND.map(arquivo => join(pasta, arquivo)))
 
 /**
+ * A `origem` com o caminho de `modelo` (ex.: modelo "http://localhost:8000/api" + origem
+ * "http://127.0.0.1:8001" → "http://127.0.0.1:8001/api"). Sem caminho (ou modelo inválido), só a origem.
+ *
+ * @param {string} modelo
+ * @param {string} origem
+ */
+export function comOrigem(modelo, origem) {
+  try {
+    const caminho = new URL(modelo).pathname.replace(/\/+$/, '')
+
+    return `${origem}${caminho}`
+  } catch {
+    return origem
+  }
+}
+
+/**
+ * A URL da API local que um app deve usar. Mantém o caminho que o `.env.example` do app sugere
+ * (ex.: o app chama `${EXPO_PUBLIC_API_URL}/restaurantes` e a API mora em `/api`).
+ *
+ * @param {{ url: string }} api      o que `apiLocal` devolveu
+ * @param {string} pasta             pasta absoluta do app
+ * @param {string} variavel          ex.: VITE_API_URL
+ */
+export function urlDaApiDoApp(api, pasta, variavel) {
+  return comOrigem(lerEnvs([join(pasta, '.env.example')])[variavel] ?? '', api.url)
+}
+
+/**
  * A API local: o primeiro serviço que é um backend HTTP (preset laravel ou dotnet).
  *
  * @param {import('../presets/tipos.mjs').Servico[]} servicos

@@ -18,7 +18,8 @@
  * @property {string | null} health                caminho HTTP padrão da saúde (ex.: "/up"); null = sem HTTP
  * @property {'http' | 'ws'} protocolo             esquema da URL mostrada no painel
  * @property {{ erro: string, aviso: string }} padroes  regex (texto, flag "i") para classificar o log
- * @property {'requisicoes' | 'jobs' | 'hmr' | 'execucoes' | null} metrica
+ * @property {'requisicoes' | 'jobs' | 'hmr' | 'execucoes' | 'bundles' | null} metrica
+ * @property {string} [variavelDaApi]              frontends: variável do .env com a URL da API local
  * @property {(servico: Servico, contexto: Contexto) => string} comando  linha de comando quando o serviço não tem `cmd`
  * @property {(servico: Servico, contexto: Contexto) => string} [descrever]  descrição calculada (ex.: quantas filas)
  * @property {(servico: Servico, contexto: Contexto) => import('../plano/tipos.mjs').DetalhesDeRequest} [detalhesDeRequest]
@@ -87,6 +88,8 @@
 /**
  * @typedef {object} Familia
  * @property {string} nome
+ * @property {boolean} [frontend]                  app que fala com a API local (node, expo): diagnosticado depois
+ *           dos backends e das portas, ganha o .env no setup e é acessado por "localhost"
  * @property {(grupo: Grupo, contexto: Contexto) => Ferramenta[]} ferramentas
  * @property {(grupo: Grupo, contexto: Contexto) => Promise<void>} [consultar]
  * @property {(grupo: Grupo, contexto: Contexto) => { removidos: { nome: string, motivo: string }[] }} [ajustar]
@@ -100,6 +103,8 @@
  * @property {(grupo: Grupo, contexto: Contexto) => Etapa[]} [configuracao]
  * @property {(frontend: Servico, grupo: Grupo, contexto: Contexto) => Record<string, string>} [extrasDoFrontend]
  *           variáveis que um frontend precisa deste backend (ex.: as do Reverb para o Vite)
+ * @property {(grupo: Grupo, contexto: Contexto) => Promise<string[]>} [aoSubir]
+ *           efeito no SO logo antes de o dev subir (ex.: `adb reverse` do Expo); devolve o que fez, para mostrar
  * @property {(grupo: Grupo, contexto: Contexto) => Partial<Pick<import('../plano/tipos.mjs').Plano, 'env' | 'logs' | 'ambiente' | 'acoes' | 'alvos'>>} paraOPlano
  */
 
@@ -111,6 +116,7 @@
  * @property {Grupo[]} grupos
  * @property {{ arquivo: string, valores: Record<string, string> }} preferencias  DEV_* desta máquina
  * @property {string} php                          binário do PHP (ORBITA_PHP ou "php")
+ * @property {Record<string, string | undefined>} env  variáveis de ambiente do comando (ANDROID_HOME…)
  * @property {import('../ambiente/executar.mjs').Executor} executar
  * @property {ReturnType<typeof import('../ui/perguntas.mjs').criarPerguntas>} perguntas
  * @property {{ write(texto: string): unknown, columns?: number }} saida
