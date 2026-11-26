@@ -236,7 +236,7 @@ describe('subida e plano do app Expo', () => {
     const plano = montarPlano(contexto, { reiniciar: false })
     const titulos = plano.acoes.map(acao => acao.titulo)
 
-    for (const titulo of ['Recarregar o app', 'Abrir o menu de dev no app', 'Reconectar o Android (adb reverse)', 'Abrir o app no Android', 'Instalar o dev client no Android', 'typecheck (mobile)']) {
+    for (const titulo of ['Recarregar o app', 'Abrir o menu de dev no app', 'Reconectar o Android (adb reverse)', 'Abrir o app no Android', 'Instalar o dev client no Android', 'Gerar APK de teste (Android)', 'Instalar o APK de teste no Android', 'typecheck (mobile)']) {
       assert.ok(titulos.includes(titulo), titulo)
     }
     assert.match(plano.acoes.find(acao => acao.titulo === 'Recarregar o app').comando, /acao\.mjs"? recarregar 8081$/)

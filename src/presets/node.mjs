@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { gravarEnv, lerEnv } from '../ambiente/env.mjs'
 import { versaoDe } from '../ambiente/ferramentas.mjs'
 import { apiLocal, apontaParaEstaMaquina, envDoFrontend, urlDaApiDoApp } from '../projeto/urls.mjs'
+import { acoesDoApk, usaCapacitor } from './apk.mjs'
 import { PADROES_NODE } from './padroes.mjs'
 
 const DICAS_DE_INSTALACAO = {
@@ -103,7 +104,13 @@ export const familiaNode = {
     }
   },
 
-  paraOPlano: (grupo, contexto) => planoDoApp(grupo, contexto),
+  paraOPlano(grupo, contexto) {
+    const base = planoDoApp(grupo, contexto)
+    const ionic = grupo.servicos.some(servico => servico.preset?.nome === 'ionic')
+
+    // App Ionic com Capacitor vira APK de teste (o Cordova fica de fora).
+    return ionic && usaCapacitor(grupo.cwd) ? { ...base, acoes: [...acoesDoApk('capacitor', grupo, contexto), ...base.acoes] } : base
+  },
 }
 
 /**

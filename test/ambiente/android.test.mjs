@@ -3,10 +3,12 @@ import { describe, it } from 'node:test'
 import {
   abrirNoAparelho,
   candidatosDoAdb,
+  candidatosDoJava,
   lerDispositivos,
   lerPacotes,
   listarDispositivos,
   localizarAdb,
+  localizarSdk,
   pacoteInstalado,
   reverter,
 } from '../../src/ambiente/android.mjs'
@@ -263,5 +265,20 @@ describe('abrirNoAparelho', () => {
     assert.equal(await abrirNoAparelho('adb', 'S1', { pacote }, { executar }), true)
     assert.equal(chamadas.length, 1)
     assert.equal(chamadas[0].args[3], 'monkey')
+  })
+})
+
+describe('localizarSdk e candidatosDoJava', () => {
+  it('o SDK é a primeira pasta candidata que existe', () => {
+    const env = { ANDROID_HOME: '/nao/existe', HOME: '/home/dev' }
+
+    assert.equal(localizarSdk({ env, plataforma: 'linux', existe: pasta => pasta === '/home/dev/Android/Sdk' }), '/home/dev/Android/Sdk')
+    assert.equal(localizarSdk({ env, plataforma: 'linux', existe: () => false }), null)
+  })
+
+  it('o JDK do Android Studio em cada sistema', () => {
+    assert.deepEqual(candidatosDoJava({ env: { ProgramFiles: 'D:\\Programas' }, plataforma: 'win32' }), ['D:\\Programas\\Android\\Android Studio\\jbr'])
+    assert.deepEqual(candidatosDoJava({ env: {}, plataforma: 'darwin' }), ['/Applications/Android Studio.app/Contents/jbr/Contents/Home'])
+    assert.deepEqual(candidatosDoJava({ env: { HOME: '/home/dev' }, plataforma: 'linux' }), ['/opt/android-studio/jbr', '/home/dev/android-studio/jbr'])
   })
 })

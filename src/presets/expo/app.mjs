@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { precisaDeShell } from '../../ambiente/executar.mjs'
+import { comandoDoBinario } from '../binario.mjs'
 
 const lerJson = arquivo => {
   try {
@@ -25,11 +26,7 @@ const lerJson = arquivo => {
  */
 
 /** `npx expo`, `pnpm exec expo`… como [comando, args] para o gerenciador do projeto. */
-export function comandoDoExpo(gerenciador, args) {
-  const prefixo = { npm: ['npx', []], pnpm: ['pnpm', ['exec']], yarn: ['yarn', []], bun: ['bunx', []] }[gerenciador] ?? ['npx', []]
-
-  return [prefixo[0], [...prefixo[1], 'expo', ...args]]
-}
+export const comandoDoExpo = (gerenciador, args) => comandoDoBinario(gerenciador, 'expo', args)
 
 /**
  * O esquema `exp+…` que o build nativo registrou, quando a pasta android/ existe. Vale mais que o

@@ -4,7 +4,8 @@
 //     (feito ao subir) faz o localhost do aparelho chegar a esta máquina; no Wi-Fi, o doctor ensina
 //     a usar o IP da rede local;
 //   - o dev client: confere se está instalado no aparelho e oferece instalar (`expo run:android`);
-//   - ações do painel: recarregar, menu de dev, abrir o app, refazer o `adb reverse`.
+//   - ações do painel: recarregar, menu de dev, abrir o app, refazer o `adb reverse`, gerar e
+//     instalar o APK de teste (apk.mjs).
 // Instalar pacotes, o .env e a variável da API são os mesmos dos apps Node (node.mjs).
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,6 +13,7 @@ import { listarDispositivos, localizarAdb, pacoteInstalado, reverter } from '../
 import { executarVisivel, linhaDeComando, precisaDeShell } from '../../ambiente/executar.mjs'
 import { ipDaRedeLocal } from '../../ambiente/rede.mjs'
 import { apiLocal, apontaParaEstaMaquina, comOrigem, envDoFrontend, urlDaApiDoApp } from '../../projeto/urls.mjs'
+import { acoesDoApk } from '../apk.mjs'
 import { comandoDoScript, diagnosticarApp, familiaNode, planoDoApp, scriptsDaPasta } from '../node.mjs'
 import { PADROES_EXPO } from '../padroes.mjs'
 import { SCRIPT_DE_ACAO } from './acao.mjs'
@@ -134,6 +136,7 @@ export const familiaExpo = {
           ]
         : []),
       ...(app.devClient ? [{ titulo: 'Instalar o dev client no Android', detalhe: linhaDeComando(comandoDoBuild, argsDoBuild), comando: linhaDeComando(comandoDoBuild, argsDoBuild), cwd: grupo.cwd }] : []),
+      ...acoesDoApk('expo', grupo, contexto, { instalar: Boolean(adb) }),
       ...base.acoes,
     ]
 

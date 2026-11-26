@@ -110,6 +110,26 @@ digitar no dev client.
 
 O iOS só roda no macOS (simulador ou aparelho com o Xcode); no Windows, use um iPhone pelo Wi-Fi.
 
+### APK de teste (Expo e Ionic com Capacitor)
+
+Nos apps `expo` e nos `ionic` que usam Capacitor (`@capacitor/*` nas dependências), o menu `a`
+traz duas ações a mais:
+
+| Ação | O que faz |
+|---|---|
+| Gerar APK de teste (Android) | **Expo:** `expo prebuild --platform android` (só se não há `android/`) + `gradlew assembleRelease` → `android/app/build/outputs/apk/release/app-release.apk`. O JS vai embutido (abre sem o Metro) e o template do Expo assina com a chave de debug: serve para teste, não para a loja. **Capacitor:** script `build` do app + `cap add android` (só se não há `android/`) + `cap sync android` + `gradlew assembleDebug` → `android/app/build/outputs/apk/debug/app-debug.apk`. |
+| Instalar o APK de teste no Android | `adb install -r` em cada aparelho autorizado (no Expo, substitui o dev client, que tem o mesmo pacote). No Expo, só aparece com o adb encontrado. |
+
+A saída vai para a aba "tarefas". Antes de compilar, o Órbita confere o Android SDK (`ANDROID_HOME`,
+`ANDROID_SDK_ROOT`, `android/local.properties` ou a pasta padrão do Android Studio) e o JDK
+(`JAVA_HOME`, `java` no PATH ou o `jbr` do Android Studio), e passa ao Gradle o que achou sozinho.
+Também avisa sobre a URL da API que vai embutida (lida de `.env`, `.env.local`, `.env.production` e
+`.env.production.local`): `localhost` no celular é o próprio aparelho (só funciona com cabo e
+`adb reverse`), e `http://` é bloqueado no build release do Android (Expo:
+`expo-build-properties` com `android.usesCleartextTraffic`) e no WebView do Capacitor
+(`server.androidScheme: "http"`). Para testar sem cabo, aponte a variável para o IP da rede ou para a
+homologação no `.env.production.local` e gere de novo.
+
 Serviço sem preset (só `cmd`) também funciona: o Órbita sobe o comando como está e confere só se a
 pasta existe.
 

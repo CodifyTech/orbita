@@ -119,8 +119,14 @@ A família Expo reaproveita da `node` a instalação, o `.env` e o diagnóstico 
 (`diagnosticarApp`, `planoDoApp`) e soma o que é do mobile: `app.mjs` (app.json, `expo config` como
 fallback, esquema do dev client lido do AndroidManifest), `metro.mjs` (WebSocket `/message` do Metro
 para recarregar e abrir o menu de dev, sem dependências) e `acao.mjs`, o script que as ações do
-painel rodam (`node acao.mjs recarregar|menu|reverse|abrir …`). O adb e o IP da rede local ficam em
-`ambiente/android.mjs` e `ambiente/rede.mjs`.
+painel rodam (`node acao.mjs recarregar|menu|reverse|abrir …`). O adb, o Android SDK, o JDK do
+Android Studio e o IP da rede local ficam em `ambiente/android.mjs` e `ambiente/rede.mjs`.
+
+O **APK de teste** é comum ao Expo e ao Ionic com Capacitor e mora em `presets/apk.mjs`: `acoesDoApk`
+põe as ações no plano (chamada pela família `expo` e pela `node` quando o preset é `ionic` e o app
+usa Capacitor), `etapasDoApk`/`avisosDaApi` são puras e testadas, e o próprio arquivo é o script
+das ações (`node apk.mjs gerar|instalar expo|capacitor …`, com a pasta do app como cwd).
+`presets/binario.mjs` monta o `npx`/`pnpm exec`/`bunx` do gerenciador para `expo` e `cap`.
 
 **Famílias de frontend.** `familia.frontend = true` (node, expo) marca quem fala com a API local: é
 diagnosticado depois dos backends e das portas, ganha o `.env` no `setup` e é acessado por

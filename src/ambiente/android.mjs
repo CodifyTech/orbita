@@ -1,4 +1,5 @@
-// Android pelo adb: achar o adb, listar aparelhos, `adb reverse`, ver se o app está instalado e abri-lo.
+// Android pelo adb: achar o SDK e o adb, listar aparelhos, `adb reverse`, ver se o app está instalado,
+// abri-lo e instalar um APK.
 // Quem interpreta a saída do adb (lerDispositivos, lerPacotes) é função pura; o resto usa o
 // `executar` recebido e nunca lança.
 import { existsSync } from 'node:fs'
@@ -14,18 +15,17 @@ import { executar as executarPadrao } from './executar.mjs'
  */
 
 /**
- * Caminhos absolutos possíveis do adb, na ordem em que vale tentar: `ANDROID_HOME`,
- * `ANDROID_SDK_ROOT` e a pasta padrão do SDK do Android Studio em cada sistema
+ * Pastas possíveis do Android SDK, na ordem em que vale tentar: `ANDROID_HOME`,
+ * `ANDROID_SDK_ROOT` e a pasta padrão do Android Studio em cada sistema
  * (win32 `%LOCALAPPDATA%\Android\Sdk`, darwin `~/Library/Android/sdk`, linux `~/Android/Sdk`).
  * Lê só o `env` recebido (não o do processo). Sem duplicados; variáveis vazias são ignoradas.
  *
  * @param {{ env?: Record<string, string | undefined>, plataforma?: NodeJS.Platform }} [opcoes]
  * @returns {string[]}
  */
-export function candidatosDoAdb({ env = process.env, plataforma = process.platform } = {}) {
+export function candidatosDoSdk({ env = process.env, plataforma = process.platform } = {}) {
   const windows = plataforma === 'win32'
   const caminho = windows ? path.win32 : path.posix
-  const adb = windows ? 'adb.exe' : 'adb'
   const valor = nome => (env[nome] ?? '').trim() || null
 
   const sdks = [valor('ANDROID_HOME'), valor('ANDROID_SDK_ROOT')]
@@ -38,9 +38,54 @@ export function candidatosDoAdb({ env = process.env, plataforma = process.platfo
     sdks.push(casa && (plataforma === 'darwin' ? caminho.join(casa, 'Library', 'Android', 'sdk') : caminho.join(casa, 'Android', 'Sdk')))
   }
 
-  const candidatos = sdks.filter(Boolean).map(sdk => caminho.join(sdk, 'platform-tools', adb))
+  // normalize + sem a barra do fim: "…\Sdk\" e "…\Sdk" são a mesma pasta.
+  return [...new Set(sdks.filter(Boolean).map(sdk => caminho.normalize(sdk).replace(/(?<=.)[\\/]+$/, '')))]
+}
 
-  return [...new Set(candidatos)]
+/**
+ * Caminhos absolutos possíveis do adb: o `platform-tools` de cada pasta de `candidatosDoSdk`.
+ *
+ * @param {{ env?: Record<string, string | undefined>, plataforma?: NodeJS.Platform }} [opcoes]
+ * @returns {string[]}
+ */
+export function candidatosDoAdb({ env = process.env, plataforma = process.platform } = {}) {
+  const windows = plataforma === 'win32'
+  const caminho = windows ? path.win32 : path.posix
+
+  return candidatosDoSdk({ env, plataforma }).map(sdk => caminho.join(sdk, 'platform-tools', windows ? 'adb.exe' : 'adb'))
+}
+
+/**
+ * Primeira pasta de `candidatosDoSdk` que existe (o Gradle precisa dela em ANDROID_HOME ou no
+ * local.properties). Null se não há nenhuma.
+ *
+ * @param {{ env?: Record<string, string | undefined>, plataforma?: NodeJS.Platform, existe?: (caminho: string) => boolean }} [opcoes]
+ * @returns {string | null}
+ */
+export function localizarSdk({ env = process.env, plataforma = process.platform, existe = existsSync } = {}) {
+  return candidatosDoSdk({ env, plataforma }).find(sdk => existe(sdk)) ?? null
+}
+
+/**
+ * Pastas possíveis do JDK que vem com o Android Studio (o `jbr`), para o Gradle quando não há
+ * JAVA_HOME nem `java` no PATH.
+ *
+ * @param {{ env?: Record<string, string | undefined>, plataforma?: NodeJS.Platform }} [opcoes]
+ * @returns {string[]}
+ */
+export function candidatosDoJava({ env = process.env, plataforma = process.platform } = {}) {
+  const valor = nome => (env[nome] ?? '').trim() || null
+
+  if (plataforma === 'win32') {
+    return [path.win32.join(valor('ProgramFiles') ?? 'C:\\Program Files', 'Android', 'Android Studio', 'jbr')]
+  }
+  if (plataforma === 'darwin') {
+    return ['/Applications/Android Studio.app/Contents/jbr/Contents/Home']
+  }
+
+  const casa = valor('HOME')
+
+  return ['/opt/android-studio/jbr', ...(casa ? [path.posix.join(casa, 'android-studio', 'jbr')] : [])]
 }
 
 /**
@@ -206,4 +251,26 @@ export async function abrirNoAparelho(adb, serial, { url, pacote }, { executar =
   ])
 
   return ok && !/monkey aborted|No activities found/i.test(`${saida}\n${erro}`)
+}
+
+/**
+ * `adb install -r <apk>`: instala (ou atualiza, mantendo os dados) o APK no aparelho. O adb antigo
+ * sai com 0 mesmo quando falha: só é ok se a saída diz `Success`. No erro, devolve o código
+ * `INSTALL_FAILED_…` quando houver.
+ *
+ * @param {string} adb
+ * @param {string} serial
+ * @param {string} apk caminho do arquivo
+ * @param {{ executar?: import('./executar.mjs').Executor }} [opcoes]
+ * @returns {Promise<{ ok: boolean, erro: string }>}
+ */
+export async function instalarApk(adb, serial, apk, { executar = executarPadrao } = {}) {
+  const { ok, saida, erro } = await executar(adb, ['-s', serial, 'install', '-r', apk], { timeout: 300_000 })
+  const texto = `${saida}\n${erro}`
+
+  if (ok && /\bSuccess\b/.test(texto)) {
+    return { ok: true, erro: '' }
+  }
+
+  return { ok: false, erro: /INSTALL_[A-Z_]+[^\r\n\]]*/.exec(texto)?.[0] ?? (erro.trim() || saida.trim() || 'falhou') }
 }
