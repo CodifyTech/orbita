@@ -11,6 +11,7 @@ import { larguraDoTerminal, linhaDeDetalhe } from '../ui/tabela.mjs'
 /** @type {import('./tipos.mjs').Comando} */
 export default {
   nome: 'parar',
+  opcoes: ['--listar', '--force'],
   descricao: 'Derruba o ambiente que ficou rodando (terminal fechado, sobra de outro dev). --listar só mostra; --force não pergunta',
   async executar({ argumentos: { opcoes }, projeto, perguntas, saida, estilo, terminal, env }) {
     const mensagens = criarMensagens(saida, estilo)

@@ -6,6 +6,7 @@
 import { lerArgumentos } from './argumentos.mjs'
 import { exibirBanner } from './banner.mjs'
 import { COMANDOS, buscarComando } from './comandos/index.mjs'
+import { consumirSugestao } from './completar/sugestao.mjs'
 import { carregarProjeto } from './config/carregar-config.mjs'
 import { BINARIO } from './constantes.mjs'
 import { ErroCancelado, ErroDeUso } from './erros.mjs'
@@ -41,6 +42,11 @@ export async function executarCli(argv, ambiente = {}) {
     const comando = buscarComando(nome)
     if (!comando) {
       throw new ErroDeUso(`Comando desconhecido: "${nome}".`, `Rode "${BINARIO} help" para ver os comandos disponíveis.`)
+    }
+
+    if (comando.nome !== 'completar') {
+      // Rodou o que o Órbita tinha sugerido (ex.: `codify dev` depois do setup): a sugestão cumpriu o papel.
+      consumirSugestao(comando.nome, { env })
     }
 
     const projeto = await carregarProjeto(cwd, { importar: comando.usaConfig !== false })

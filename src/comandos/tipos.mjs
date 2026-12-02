@@ -22,6 +22,8 @@
  * @property {string} descricao   uma frase; aparece no `help` e no banner
  * @property {boolean} [banner]   mostra o cabeçalho antes de executar (padrão: sim)
  * @property {boolean} [oculto]   não aparece no `help` (comandos de infraestrutura)
+ * @property {string[]} [opcoes]  flags que o Tab sugere (com "=" no fim quando recebem valor; "--only=" e "--except=" completam serviços)
+ * @property {string[]} [subcomandos] palavras que o Tab sugere logo depois do comando (ex.: `codify completion`)
  * @property {boolean} [usaConfig] false = não importa o orbita.config.mjs (o `init`, que o cria)
  * @property {(contexto: Contexto) => Promise<number | void>} executar  devolve o código de saída (0 = ok)
  */

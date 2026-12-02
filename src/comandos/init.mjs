@@ -12,6 +12,7 @@ import { criarMensagens } from '../ui/mensagens.mjs'
 /** @type {import('./tipos.mjs').Comando} */
 export default {
   nome: 'init',
+  opcoes: ['--force', '--sem-scripts'],
   descricao: 'Examina as pastas do projeto e gera o orbita.config.mjs já preenchido (e os scripts do package.json)',
   usaConfig: false,
   async executar({ argumentos: { opcoes }, projeto, saida, estilo }) {

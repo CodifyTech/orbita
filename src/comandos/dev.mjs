@@ -20,6 +20,7 @@ import { avisarRemovidos } from './doctor.mjs'
 /** @type {import('./tipos.mjs').Comando} */
 export default {
   nome: 'dev',
+  opcoes: ['--only=', '--except=', '--inline', '--no-restart', '--sem-checagem', '--listar', '--plano'],
   descricao: 'Sobe os serviços do projeto num painel de terminal (abas, logs, alertas, ações rápidas), checando o ambiente antes',
   async executar({ argumentos: { opcoes }, projeto, perguntas, saida, estilo, terminal, env, entrada }) {
     const modo = opcoes.inline || !terminal.tty || !entrada?.isTTY ? 'inline' : 'painel'

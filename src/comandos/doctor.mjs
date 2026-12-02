@@ -7,6 +7,7 @@ import { criarMensagens } from '../ui/mensagens.mjs'
 /** @type {import('./tipos.mjs').Comando} */
 export default {
   nome: 'doctor',
+  opcoes: ['--sem-perguntas'],
   descricao: 'Confere o ambiente (chaves, banco, portas, variáveis) e oferece consertar o que estiver errado',
   async executar({ argumentos: { opcoes }, projeto, perguntas, saida, estilo, terminal, env }) {
     const contexto = montarContexto(projeto, { opcoes, perguntas, saida, estilo, terminal, env })

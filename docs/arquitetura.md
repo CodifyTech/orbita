@@ -36,6 +36,7 @@ bin/codify.mjs                 escolhe qual Órbita roda (o do projeto ou o glob
   └─ cli.mjs                   roteador: argumentos → projeto → banner → comando
       └─ comandos/             um arquivo por comando; só orquestra
           ├─ doctor/  plano/  setup/  init/  parar/      os fluxos de cada comando
+          ├─ completar/                                   autocomplete: Tab, texto cinza, perfil do shell
           ├─ painel/                                      o monitor de terminal do `dev`
           └─ projeto/ (servicos, contexto, troca-de-porta) o projeto resolvido
               └─ presets/                                 o conhecimento de cada stack
@@ -134,7 +135,7 @@ diagnosticado depois dos backends e das portas, ganha o `.env` no `setup` e é a
 `localhost`. **`aoSubir(grupo, contexto)`** é o gancho opcional para um efeito no SO logo antes de o
 `dev` subir (o Expo faz o `adb reverse`); devolve mensagens que o `dev` mostra.
 
-### `src/doctor/`, `src/plano/`, `src/parar/`, `src/setup/`, `src/init/`
+### `src/doctor/`, `src/plano/`, `src/parar/`, `src/setup/`, `src/init/`, `src/completar/`
 
 | Pasta | O fluxo |
 |---|---|
@@ -142,7 +143,29 @@ diagnosticado depois dos backends e das portas, ganha o `.env` no `setup` e é a
 | `plano/` | `portas.mjs` resolve porta ocupada antes de subir (trocar, encerrar, pular, cancelar); `montar.mjs` gera o Plano |
 | `parar/` | `alvos.mjs`: função pura que decide quem encerrar (portas + 10 seguintes, sessão do dev, só php/node/bun) |
 | `setup/` | lista das etapas (tudo marcado; o dev desmarca, `--tudo` pula a lista) → ferramentas → instalação (spinner; com 2+ apps pergunta sequência ou paralelo, `--paralelo`/`--sequencial` pulam a pergunta; em paralelo `ui/progresso-paralelo` mostra uma linha ao vivo por app) → configuração das famílias → `.env` dos frontends → check-up |
+| `completar/` | autocomplete do terminal (veja abaixo) |
 | `init/` | `detectar.mjs` examina as pastas pelo conteúdo; `gerar.mjs` escreve a config e os scripts; `atualizar.mjs` (do `update`) acha os apps novos e edita o texto da config sem reescrevê-la |
+
+#### Autocomplete (`src/completar/`)
+
+O shell é quem completa e quem desenha o texto cinza; o Órbita só responde "o que sugerir".
+
+| Arquivo | O que faz |
+|---|---|
+| `candidatos.mjs` | função pura: linha digitada até o cursor → candidatos (comandos, flags de `Comando.opcoes`, subcomandos, serviços da config em `--only=`/`--except=`) |
+| `sugestao.mjs` | a sugestão pendente (`codify dev` depois do setup) em `~/.codify/proxima`: duas linhas (segundos desde 1970 e o comando), vale 1 dia; o `cli.mjs` a apaga quando o dev roda o comando sugerido |
+| `shells/codify.{ps1,zsh,bash}` | o script de cada shell, com `@COMANDOS_*@` no lugar da lista de comandos. Tab chama `codify completar --linha=<texto>`; o texto cinza lê `proxima` direto (sem subir o Node a cada tecla) |
+| `shells.mjs` | os shells suportados, `gerarScript`, qual é o perfil de cada um |
+| `perfil.mjs` | puro: o bloco entre `# >>> codify órbita >>>` e `# <<< codify órbita <<<` (aplicar troca o conteúdo, remover desfaz) |
+| `instalar.mjs` | grava o script em `~/.codify/completion.<ext>`, põe o bloco no perfil (com cópia `.codify.bak` na primeira vez), remove |
+| `oferta.mjs` | o fim do `setup`: grava a sugestão e, com terminal interativo, pergunta em quais shells ligar |
+
+Por shell: **pwsh 7.2+** compila um `ICommandPredictor` em C# com `Add-Type` no primeiro prompt (sem DLL
+no pacote) e troca a `PredictionSource` para `Plugin` enquanto há sugestão pendente (o histórico viria
+antes e mostraria `codify setup`); **zsh** usa `POSTDISPLAY` + `region_highlight`; **bash** não desenha
+texto cinza, então digita o `codify dev` no prompt (macro ligada à resposta `e[0n` de `e[5n`). O Tab aceita o
+texto cinza só em `codify` e `codify <comando>`; no resto é o Tab de sempre. Windows PowerShell 5.1 e fish não
+são suportados.
 
 ### `src/painel/`
 

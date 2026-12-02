@@ -64,6 +64,29 @@ npx codify --version    # só no projeto (npm/pnpm)
 bunx codify --version   # só no projeto (bun)
 ```
 
+## Autocomplete no terminal (Tab)
+
+Funciona no **PowerShell 7** (`pwsh`), no **zsh** e no **bash** (Git Bash). Windows PowerShell 5.1 não é suportado.
+
+- `codify <Tab>` completa os comandos; `codify dev --<Tab>` as flags; `codify dev --only=<Tab>` os serviços do
+  `orbita.config.mjs`.
+- Texto cinza com a sugestão do comando (pwsh e zsh); **Tab** aceita. Quando o `codify setup` termina, a
+  sugestão é `codify dev`. No bash não há texto cinza: o `codify dev` já aparece digitado no prompt.
+
+O `codify setup` pergunta no final se deve ligar. Para ligar (ou desligar) quando quiser:
+
+```bash
+codify completion instalar                  # no shell em que você está
+codify completion instalar --shell=powershell,zsh,bash
+codify completion remover
+codify completion zsh                       # só imprime o script, sem tocar em nada
+```
+
+O comando grava o script em `~/.codify/completion.<shell>` e acrescenta um bloco (entre `# >>> codify órbita >>>` e
+`# <<< codify órbita <<<`) ao perfil: o `$PROFILE` do pwsh, o `~/.zshrc` ou o `~/.bashrc`. Rodar de novo troca o bloco
+em vez de duplicar, e a primeira alteração deixa uma cópia do original em `<perfil>.codify.bak`. Abra um novo
+terminal depois de ligar. No pwsh, o texto cinza precisa do PowerShell 7.2+ e do módulo PSReadLine (já vem junto).
+
 ## Problemas comuns
 
 | Sintoma | Causa provável | O que fazer |

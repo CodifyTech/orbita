@@ -47,8 +47,8 @@ Visão completa (conceitos, camadas, regra de dependência, decisões) em `docs/
 ```
 bin/codify.mjs          entrada; só escolhe qual Órbita roda (global ou do projeto)
 src/cli.mjs             roteador — `executarCli` é o contrato com o bin (não mudar a assinatura)
-src/comandos/           um arquivo curto por comando: dev, doctor, parar, setup, init, help, banner
-src/doctor/ plano/ setup/ init/ parar/   o fluxo de cada comando
+src/comandos/           um arquivo curto por comando: dev, doctor, parar, setup, init, update, completion, help, banner (+ completar, oculto)
+src/doctor/ plano/ setup/ init/ parar/ completar/   o fluxo de cada comando (completar = Tab, texto cinza e perfil do shell)
 src/painel/             o monitor do dev; consome o Plano (src/plano/tipos.mjs) e não sabe de stack
 src/projeto/            projeto resolvido: servicos, contexto, preferencias, troca-de-porta, urls
 src/presets/            famílias laravel/ (com ambiente.php), node, dotnet, generico; tipos.mjs = contrato

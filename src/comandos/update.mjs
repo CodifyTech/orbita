@@ -14,6 +14,7 @@ import { criarMensagens } from '../ui/mensagens.mjs'
 /** @type {import('./tipos.mjs').Comando} */
 export default {
   nome: 'update',
+  opcoes: ['--simular', '--sem-scripts'],
   descricao: 'Acrescenta ao orbita.config.mjs os apps que entraram no projeto depois do init (e os scripts que faltam)',
   async executar({ argumentos: { opcoes }, projeto, saida, estilo }) {
     const mensagens = criarMensagens(saida, estilo)

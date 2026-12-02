@@ -11,6 +11,7 @@
 // Com 2+ instalações de pacotes, pergunta se rodam em sequência ou em paralelo (`--paralelo`/`--sequencial`).
 //
 // Porta do `setup.mjs` + `SetupCommand.php` do FoodOS. Pode rodar de novo: continua de onde parou.
+import { ofertarAutocomplete } from '../completar/oferta.mjs'
 import { rodarDoctor } from '../doctor/index.mjs'
 import { precisaDeShell } from '../ambiente/executar.mjs'
 import { versaoDe } from '../ambiente/ferramentas.mjs'
@@ -36,8 +37,9 @@ const RODAPE = 'Depois rode `codify setup` de novo.'
 
 /**
  * @param {import('../presets/tipos.mjs').Contexto} contexto  com todos os serviços (filtrar: false)
- * @param {{ tudo?: boolean, paralelo?: boolean, sequencial?: boolean }} [opcoes]
- *   tudo = não pergunta o que rodar (roda todas as etapas); paralelo/sequencial = não pergunta como instalar
+ * @param {{ tudo?: boolean, paralelo?: boolean, sequencial?: boolean, comandos?: import('../comandos/tipos.mjs').Comando[] }} [opcoes]
+ *   tudo = não pergunta o que rodar (roda todas as etapas); paralelo/sequencial = não pergunta como instalar;
+ *   comandos = os comandos do Órbita; com eles, o fim do setup sugere o `codify dev` e oferece o autocomplete
  * @returns {Promise<number>} código de saída
  */
 export async function rodarSetup(contexto, opcoes = {}) {
@@ -78,6 +80,11 @@ export async function rodarSetup(contexto, opcoes = {}) {
     mensagens.linha(`  Os itens com ${estilo.vermelho('✗')} acima impedem o \`codify dev\`. Corrija-os e rode ${estilo.verde('codify setup')} de novo.\n`)
 
     return 1
+  }
+
+  if (opcoes.comandos) {
+    // Guarda `codify dev` como a próxima sugestão do terminal e oferece ligar o autocomplete.
+    await ofertarAutocomplete({ ...contexto, comandos: opcoes.comandos }, { proximo: 'dev' })
   }
 
   proximosPassos(contexto)
