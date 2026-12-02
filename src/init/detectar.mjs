@@ -5,8 +5,9 @@
 // config que o dev revisa.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
+import { lerProjetoPython } from '../presets/python.mjs'
 
-const IGNORADAS = new Set(['node_modules', 'vendor', '.git', 'dist', 'build', 'bin', 'obj', 'storage', 'public', 'coverage', 'tmp', '.nuxt', '.next', '.output', '.astro'])
+const IGNORADAS = new Set(['node_modules', 'vendor', '.git', 'dist', 'build', 'bin', 'obj', 'storage', 'public', 'coverage', 'tmp', '.nuxt', '.next', '.output', '.astro', '.venv', 'venv', '__pycache__'])
 
 /**
  * Ordem importa: Expo vem primeiro (um app Expo pode ter react-native-web, vite etc.); Ionic usa
@@ -36,7 +37,7 @@ const lerJson = arquivo => {
 
 /**
  * @typedef {object} App uma aplicação encontrada
- * @property {'laravel' | 'node' | 'dotnet'} tipo
+ * @property {'laravel' | 'node' | 'dotnet' | 'python'} tipo
  * @property {string} pasta      relativa à raiz ("." para a própria raiz)
  * @property {string} [preset]   para node: vite, nuxt…
  * @property {string[]} [pacotes] para laravel: pacotes do composer (horizon, reverb, pail)
@@ -65,6 +66,11 @@ export function detectarApp(pasta) {
     if (encontrado && sobe) {
       return { tipo: 'node', preset: encontrado[0] }
     }
+  }
+
+  const python = lerProjetoPython(pasta)
+  if (python.existe && (python.langchain || python.fastapi)) {
+    return { tipo: 'python' }
   }
 
   const csproj = arquivosDe(pasta).find(arquivo => arquivo.endsWith('.csproj'))
@@ -178,6 +184,8 @@ export function servicosDosApps(apps) {
     } else if (app.tipo === 'node') {
       const curto = app.preset === 'expo' ? 'mobile' : 'web'
       servicos[nomeLivre(contar('node') > 1 ? slug(basename(app.pasta === '.' ? curto : app.pasta)) : curto)] = { preset: app.preset, cwd }
+    } else if (app.tipo === 'python') {
+      servicos[nomeLivre(contar('python') > 1 ? slug(basename(app.pasta)) : contar('laravel') ? 'ia' : 'api')] = { preset: 'python', cwd }
     } else {
       servicos[nomeLivre(contar('dotnet') > 1 ? slug(basename(app.pasta)) : contar('laravel') ? 'dotnet' : 'api')] = { preset: 'dotnet', cwd }
     }

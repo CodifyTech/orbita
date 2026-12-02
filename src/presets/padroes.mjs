@@ -15,6 +15,12 @@ export const PADROES_DOTNET = {
   aviso: '\\bwarn\\b|warning',
 }
 
+// Uvicorn/LangChain: "ERROR:" do Uvicorn, tracebacks e módulos faltando.
+export const PADROES_PYTHON = {
+  erro: 'Traceback|\\bERROR\\b|\\bCRITICAL\\b|ModuleNotFoundError|ImportError|Exception|address already in use|EADDRINUSE|\\bErro\\b',
+  aviso: '\\bWARNING\\b|\\bWARN\\b|DeprecationWarning|deprecated',
+}
+
 // Metro/Expo: além do próprio Metro, o log traz o console do aparelho (" ERROR  …", " WARN  …").
 export const PADROES_EXPO = {
   erro: 'Bundling failed|Unable to resolve|\\bERROR\\b|\\bError:|EADDRINUSE|ECONNREFUSED|Uncaught|\\bErro\\b',

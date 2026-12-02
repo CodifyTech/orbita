@@ -195,7 +195,7 @@ src/
   painel/             O monitor de terminal: supervisão, saúde, logs, teclas, tela.
   setup/  init/  parar/   Os fluxos desses comandos.
   projeto/            O projeto resolvido: serviços, grupos, preferências da máquina, troca de porta.
-  presets/            O que o Órbita sabe de cada stack (famílias laravel, node, expo, dotnet).
+  presets/            O que o Órbita sabe de cada stack (famílias laravel, node, expo, dotnet, python).
     laravel/ambiente.php   O script PHP que responde, em JSON, o que só o Laravel sabe.
   config/             Ler, validar e localizar o orbita.config.mjs (defineConfig).
   ambiente/           O "chão de fábrica": .env, portas, processos, memória, programas do SO.

@@ -76,12 +76,28 @@ que o `doctor` e o `setup` fazem por ele. Um preset desconhecido é erro, com a 
 | `ionic` | script `dev`, `--port N` | 8100 | `/` | idem, com `VITE_API_URL` |
 | `expo` | script `dev` (ou `start`) do app, `--port N` (Metro) | 8081 | `/status` | idem, com `EXPO_PUBLIC_API_URL`; `.env`, `EXPO_PUBLIC_*` vazias, adb, aparelho Android, dev client instalado |
 | `dotnet` | `dotnet watch run --urls` | 5000 | porta | `dotnet` no PATH |
+| `python` | `langgraph dev` (se há `langgraph.json`) ou `uvicorn módulo:app --reload` (acha o `app = FastAPI(...)`); `cmd` na config vence | 8001 | porta | `uv`/`poetry`/`python` no PATH, `.venv`, `.env` e chaves de modelo (LangChain) vazias |
 
 Os apps Node rodam o script `dev` do **próprio** `package.json` com o `gerenciador` da config (o npm
 recebe `--` antes dos argumentos). A variável da API de cada frontend é conferida contra a API local,
 que é o primeiro serviço `laravel` ou `dotnet` do projeto. Se o `.env.example` do app traz um caminho
 na URL (ex.: `http://localhost:8000/api`), o `setup` e o `doctor` mantêm o caminho e só trocam a
 origem pela da API local.
+
+### Serviço Python (`python`)
+
+Para APIs Python com FastAPI e LangChain/LangGraph. O gerenciador vem do projeto: `uv.lock` → `uv`,
+`poetry.lock` → `poetry`, senão `python -m` com o `.venv`. Se o serviço não tem `cmd`, o Órbita sobe
+`langgraph dev` quando há `langgraph.json`, ou `uvicorn <módulo>:app --reload` para o `app = FastAPI(...)`
+que achar. Com um script próprio (ex.: o do `[project.scripts]`), informe o `cmd`:
+
+```js
+ia: { preset: 'python', cwd: 'apps/ia', porta: 8001, cmd: 'uv run meu-servidor --porta 8001' },
+```
+
+O `setup` roda `uv sync` (ou `poetry install`/`python -m venv .venv`) e cria o `.env` a partir do
+`.env.example`; o `doctor` avisa quando as chaves dos modelos (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`…) estão vazias.
+Um `cmd` próprio não troca de porta sozinho: a porta do `cmd` e a da config precisam ser a mesma.
 
 ### App mobile (Expo)
 

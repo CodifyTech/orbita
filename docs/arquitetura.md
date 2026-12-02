@@ -108,6 +108,7 @@ Uma família por arquivo (ou pasta, quando é grande):
 | `node.mjs` | `node` | `vite`, `nuxt`, `astro`, `next`, `ionic` |
 | `expo/` | `expo` | `expo` |
 | `dotnet.mjs` | `dotnet` | `dotnet` |
+| `python.mjs` | `python` | `python` (uv, poetry ou pip; FastAPI/LangChain/LangGraph) |
 | `generico.mjs` | `generico` | (serviço só com `cmd`) |
 
 A família Laravel é dividida por responsabilidade: `consulta.mjs` (ponte com o `ambiente.php`),

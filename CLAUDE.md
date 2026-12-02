@@ -31,7 +31,7 @@ preservar integralmente, com o caminho de cada arquivo original para ler o códi
   nada em tempo de execução; quem descobre a stack é o `codify init`, que examina as pastas (até
   dois níveis, pelo conteúdo, não pelo nome) e gera a config já preenchida.
 - **Presets obrigatórios:** `laravel` (+ `laravel:queue`, `laravel:horizon`, `laravel:schedule`,
-  `laravel:reverb`), `vite`, `nuxt`, `astro`, `next`, `ionic`, `expo`, `dotnet`. Por padrão um app Node
+  `laravel:reverb`), `vite`, `nuxt`, `astro`, `next`, `ionic`, `expo`, `dotnet`, `python` (FastAPI/LangChain/LangGraph; uv, poetry ou pip). Por padrão um app Node
   roda o script `dev` do próprio `package.json` dele; o preset só acrescenta porta padrão, URL de
   health e regex de erro/aviso do log.
 - **Binário com repasse:** `codify` instalado global procura `node_modules/@codifytech/orbita` do

@@ -20,7 +20,7 @@ export function scriptsSugeridos(servicos) {
   const frontends = Object.entries(servicos)
     .filter(([, { preset }]) => ['vite', 'nuxt', 'astro', 'next', 'ionic', 'expo'].includes(preset))
     .map(([nome]) => nome)
-  const temBackend = Object.values(servicos).some(({ preset }) => preset.startsWith('laravel') || preset === 'dotnet')
+  const temBackend = Object.values(servicos).some(({ preset }) => preset.startsWith('laravel') || preset === 'dotnet' || preset === 'python')
 
   return {
     ...SCRIPTS_PADRAO,
