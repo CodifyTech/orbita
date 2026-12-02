@@ -142,7 +142,7 @@ diagnosticado depois dos backends e das portas, ganha o `.env` no `setup` e é a
 | `plano/` | `portas.mjs` resolve porta ocupada antes de subir (trocar, encerrar, pular, cancelar); `montar.mjs` gera o Plano |
 | `parar/` | `alvos.mjs`: função pura que decide quem encerrar (portas + 10 seguintes, sessão do dev, só php/node/bun) |
 | `setup/` | lista das etapas (tudo marcado; o dev desmarca, `--tudo` pula a lista) → ferramentas → instalação (spinner) → configuração das famílias → `.env` dos frontends → check-up |
-| `init/` | `detectar.mjs` examina as pastas pelo conteúdo; `gerar.mjs` escreve a config e os scripts |
+| `init/` | `detectar.mjs` examina as pastas pelo conteúdo; `gerar.mjs` escreve a config e os scripts; `atualizar.mjs` (do `update`) acha os apps novos e edita o texto da config sem reescrevê-la |
 
 ### `src/painel/`
 

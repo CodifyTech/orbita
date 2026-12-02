@@ -136,6 +136,7 @@ Scripts do projeto que não são do Órbita ganham o mesmo cabeçalho com `codif
 | `codify parar` | Derruba o ambiente que ficou rodando |
 | `codify setup` | Prepara o projeto pela primeira vez |
 | `codify init` | Gera o `orbita.config.mjs` examinando as pastas |
+| `codify update` | Acrescenta ao `orbita.config.mjs` os apps que entraram no projeto depois do `init` (e os scripts/descrições que faltam) |
 | `codify help [filtro]` | Lista os comandos e os scripts do projeto. `help dev` mostra só `dev` e `dev:*` |
 | `codify banner <script>` | Só o cabeçalho, para scripts do `package.json` |
 | `codify --version` | A versão do Órbita |
@@ -150,7 +151,8 @@ Scripts do projeto que não são do Órbita ganham o mesmo cabeçalho com `codif
 | `--plano=<arquivo>` | `dev` | grava o plano em JSON em vez de subir |
 | `--sem-perguntas` | `doctor` | só diagnostica, não oferece conserto |
 | `--force` | `parar`, `init` | não pergunta · sobrescreve a config |
-| `--sem-scripts` | `init` | não mexe no `package.json` |
+| `--sem-scripts` | `init`, `update` | não mexe no `package.json` |
+| `--simular` | `update` | só mostra o que entraria na config, sem gravar |
 
 | Variável | Efeito |
 |---|---|

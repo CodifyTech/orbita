@@ -84,6 +84,15 @@ que é o primeiro serviço `laravel` ou `dotnet` do projeto. Se o `.env.example`
 na URL (ex.: `http://localhost:8000/api`), o `setup` e o `doctor` mantêm o caminho e só trocam a
 origem pela da API local.
 
+### Atualizar a config (`codify update`)
+
+Quando um app entra no projeto depois do `init`, rode `codify update`: ele examina as pastas de novo e
+acrescenta ao `orbita.config.mjs` os serviços das pastas que **ainda não têm nenhum serviço** na config
+(editando o texto: portas, `cmd` e comentários seus ficam como estão). Pasta que já tem serviço é
+respeitada inteira, então quem tirou um `laravel:pail` de propósito não o vê voltar. Também completa os
+scripts do `package.json` e as descrições que faltam e avisa de pasta da config que não existe mais.
+`--simular` só mostra; `--sem-scripts` não mexe no `package.json`.
+
 ### Serviço Python (`python`)
 
 Para APIs Python com FastAPI e LangChain/LangGraph. O gerenciador vem do projeto: `uv.lock` → `uv`,

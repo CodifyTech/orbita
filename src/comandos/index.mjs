@@ -6,9 +6,10 @@ import help from './help.mjs'
 import init from './init.mjs'
 import parar from './parar.mjs'
 import setup from './setup.mjs'
+import update from './update.mjs'
 
 /** @type {import('./tipos.mjs').Comando[]} */
-export const COMANDOS = [dev, parar, doctor, setup, init, help, banner]
+export const COMANDOS = [dev, parar, doctor, setup, init, update, help, banner]
 
 /** @returns {import('./tipos.mjs').Comando | undefined} */
 export const buscarComando = nome => COMANDOS.find(comando => comando.nome === nome)
