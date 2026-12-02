@@ -120,6 +120,136 @@ describe('rodarSetup', () => {
   })
 })
 
+describe('instalação em sequência ou em paralelo', () => {
+  /** Executor que demora um pouco em cada instalação e anota quantas rodaram juntas. */
+  const executorComConcorrencia = ({ falhar = null } = {}) => {
+    const estado = { ativas: 0, maximo: 0, chamadas: [] }
+    const executar = async (comando, args = [], opcoes = {}) => {
+      if (args[0] === '--version') {
+        return { ok: true, saida: '1.2.3', erro: '' }
+      }
+
+      estado.chamadas.push([comando, ...args].join(' '))
+      estado.ativas++
+      estado.maximo = Math.max(estado.maximo, estado.ativas)
+      opcoes.aoSaida?.('baixando pacotes\n')
+      await new Promise(resolve => setTimeout(resolve, 30))
+      estado.ativas--
+
+      return opcoes.cwd?.endsWith(falhar ?? '\0') ? { ok: false, saida: 'ERRO: sem internet', erro: '' } : { ok: true, saida: 'ok', erro: '' }
+    }
+
+    return { executar, estado }
+  }
+
+  const doisApps = async (extras, arquivos = {}) =>
+    contextoFalso(
+      {
+        gerenciador: 'bun',
+        servicos: {
+          web: { preset: 'vite', cwd: 'frontend', porta: await portaLivre() },
+          admin: { preset: 'vite', cwd: 'admin', porta: await portaLivre() },
+        },
+      },
+      { 'frontend/package.json': '{}', 'frontend/node_modules/.keep': '', 'admin/package.json': '{}', 'admin/node_modules/.keep': '', ...arquivos },
+      { filtrar: false, ...extras },
+    )
+
+  const perguntasComModo = modo => {
+    const perguntas = perguntasProntas()
+    const perguntados = []
+    perguntas.escolher = async (pergunta, opcoes) => {
+      perguntados.push({ pergunta, opcoes })
+
+      return modo
+    }
+
+    return { perguntas, perguntados }
+  }
+
+  it('pergunta e, escolhendo paralelo, roda as instalações ao mesmo tempo', async () => {
+    const { executar, estado } = executorComConcorrencia()
+    const { perguntas, perguntados } = perguntasComModo('paralelo')
+    const contexto = await doisApps({ executar, perguntas })
+
+    assert.equal(await rodarSetup(contexto), 0)
+
+    assert.equal(perguntados.length, 1)
+    assert.deepEqual(perguntados[0].opcoes.map(({ valor }) => valor), ['sequencial', 'paralelo'])
+    assert.equal(estado.maximo, 2)
+    assert.equal(estado.chamadas.filter(chamada => chamada === 'bun install').length, 2)
+    const texto = contexto.saida.texto()
+    assert.match(texto, /\[1\/3\] Pacotes dos apps \(em paralelo\)/)
+    assert.match(texto, /Pacotes de frontend/)
+    assert.match(texto, /Pacotes de admin/)
+    assert.match(texto, /Pacotes de 2 apps instalados/)
+  })
+
+  it('escolhendo sequência, roda um de cada vez', async () => {
+    const { executar, estado } = executorComConcorrencia()
+    const { perguntas } = perguntasComModo('sequencial')
+    const contexto = await doisApps({ executar, perguntas })
+
+    assert.equal(await rodarSetup(contexto), 0)
+
+    assert.equal(estado.maximo, 1)
+    assert.match(contexto.saida.texto(), /\[1\/4\] Pacotes de frontend/)
+  })
+
+  it('--paralelo e --sequencial decidem sem perguntar', async () => {
+    for (const [opcao, maximo] of [['paralelo', 2], ['sequencial', 1]]) {
+      const { executar, estado } = executorComConcorrencia()
+      const { perguntas, perguntados } = perguntasComModo('sequencial')
+      const contexto = await doisApps({ executar, perguntas })
+
+      assert.equal(await rodarSetup(contexto, { [opcao]: true }), 0)
+      assert.equal(perguntados.length, 0, `--${opcao} não deveria perguntar`)
+      assert.equal(estado.maximo, maximo)
+    }
+  })
+
+  it('sem terminal interativo ou com --tudo, o padrão é sequencial e não pergunta', async () => {
+    for (const { interativo, opcoes } of [{ interativo: false, opcoes: {} }, { interativo: true, opcoes: { tudo: true } }]) {
+      const { executar, estado } = executorComConcorrencia()
+      const { perguntas, perguntados } = perguntasComModo('paralelo')
+      perguntas.interativo = interativo
+      const contexto = await doisApps({ executar, perguntas })
+
+      assert.equal(await rodarSetup(contexto, opcoes), 0)
+      assert.equal(perguntados.length, 0)
+      assert.equal(estado.maximo, 1)
+    }
+  })
+
+  it('com um app só, não pergunta nada', async () => {
+    const { executar } = executorComConcorrencia()
+    const { perguntas, perguntados } = perguntasComModo('paralelo')
+    const contexto = contextoFalso(
+      { gerenciador: 'bun', servicos: { web: { preset: 'vite', cwd: 'frontend', porta: await portaLivre() } } },
+      { 'frontend/package.json': '{}', 'frontend/node_modules/.keep': '' },
+      { filtrar: false, executar, perguntas },
+    )
+
+    assert.equal(await rodarSetup(contexto), 0)
+    assert.equal(perguntados.length, 0)
+  })
+
+  it('em paralelo, uma falha não derruba a outra e o erro de quem falhou aparece', async () => {
+    const { executar, estado } = executorComConcorrencia({ falhar: 'admin' })
+    const contexto = await doisApps({ executar, perguntas: perguntasComModo('paralelo').perguntas })
+
+    assert.equal(await rodarSetup(contexto), 1)
+
+    assert.equal(estado.chamadas.length, 2)
+    const texto = contexto.saida.texto()
+    assert.match(texto, /Pacotes de admin: bun install falhou/)
+    assert.doesNotMatch(texto, /Pacotes de frontend: bun install falhou/)
+    assert.match(texto, /│ ERRO: sem internet/)
+    assert.match(texto, /Como resolver:/)
+    assert.doesNotMatch(texto, /Check-up final/)
+  })
+})
+
 describe('etapa do .env.testing (Laravel)', () => {
   const TITULO = 'Ambiente de testes (backend)'
   const API = { servicos: { api: { preset: 'laravel', cwd: 'backend', porta: 8000 } } }

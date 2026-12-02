@@ -1,6 +1,8 @@
 // `codify setup`: prepara o projeto pela primeira vez. A lógica está em src/setup/.
 //
-//   --tudo   roda todas as etapas sem mostrar a lista para desmarcar
+//   --tudo        roda todas as etapas sem mostrar a lista para desmarcar
+//   --paralelo    instala os pacotes dos apps ao mesmo tempo (sem perguntar)
+//   --sequencial  instala os pacotes um de cada vez (sem perguntar; é o padrão sem terminal interativo)
 import { montarContexto } from '../projeto/contexto.mjs'
 import { rodarSetup } from '../setup/index.mjs'
 
@@ -19,7 +21,7 @@ export default {
 
     process.once('SIGINT', interromper)
     try {
-      return await rodarSetup(contexto, { tudo: Boolean(opcoes.tudo) })
+      return await rodarSetup(contexto, { tudo: Boolean(opcoes.tudo), paralelo: Boolean(opcoes.paralelo), sequencial: Boolean(opcoes.sequencial) })
     } finally {
       process.removeListener('SIGINT', interromper)
     }

@@ -8,6 +8,7 @@
 //
 // Antes de começar, mostra a lista das etapas (menos ferramentas e check-up) com tudo marcado; o dev
 // desmarca o que não quer agora. `--tudo` (ou sem terminal interativo) roda tudo sem perguntar.
+// Com 2+ instalações de pacotes, pergunta se rodam em sequência ou em paralelo (`--paralelo`/`--sequencial`).
 //
 // Porta do `setup.mjs` + `SetupCommand.php` do FoodOS. Pode rodar de novo: continua de onde parou.
 import { rodarDoctor } from '../doctor/index.mjs'
@@ -18,6 +19,7 @@ import { consultarFamilias } from '../projeto/contexto.mjs'
 import { prepararEnvDoFrontend } from '../presets/node.mjs'
 import { CORES } from '../ui/estilo.mjs'
 import { criarMensagens } from '../ui/mensagens.mjs'
+import { comProgressoParalelo } from '../ui/progresso-paralelo.mjs'
 import { comSpinner, formatarTempo } from '../ui/spinner.mjs'
 import { larguraDoTerminal, linhaDeDetalhe } from '../ui/tabela.mjs'
 import { boasVindas } from './boas-vindas.mjs'
@@ -34,7 +36,8 @@ const RODAPE = 'Depois rode `codify setup` de novo.'
 
 /**
  * @param {import('../presets/tipos.mjs').Contexto} contexto  com todos os serviços (filtrar: false)
- * @param {{ tudo?: boolean }} [opcoes]  tudo = não pergunta o que rodar (roda todas as etapas)
+ * @param {{ tudo?: boolean, paralelo?: boolean, sequencial?: boolean }} [opcoes]
+ *   tudo = não pergunta o que rodar (roda todas as etapas); paralelo/sequencial = não pergunta como instalar
  * @returns {Promise<number>} código de saída
  */
 export async function rodarSetup(contexto, opcoes = {}) {
@@ -44,7 +47,8 @@ export async function rodarSetup(contexto, opcoes = {}) {
 
   await boasVindas(contexto)
 
-  const etapas = await escolherEtapas(montarEtapas(contexto), contexto, opcoes)
+  const escolhidas = await escolherEtapas(montarEtapas(contexto), contexto, opcoes)
+  const etapas = await escolherModoDeInstalacao(escolhidas, contexto, opcoes)
   const total = etapas.length + 1
   let numero = 0
   const cabecalho = (titulo, porque) => {
@@ -100,7 +104,13 @@ export function montarEtapas(contexto) {
     const etapa = grupo.familia.instalacao(grupo, contexto)
 
     return etapa
-      ? [{ titulo: etapa.titulo, porque: etapa.porque, detalhe: etapa.jaInstalado?.() ? 'já instalado' : '', executar: () => instalar(etapa, grupo.cwd, contexto) }]
+      ? [{
+          titulo: etapa.titulo,
+          porque: etapa.porque,
+          detalhe: etapa.jaInstalado?.() ? 'já instalado' : '',
+          instalacao: { etapa, cwd: grupo.cwd },
+          executar: () => instalar(etapa, grupo.cwd, contexto),
+        }]
       : []
   })
 
@@ -167,6 +177,52 @@ async function escolherEtapas(etapas, contexto, { tudo = false } = {}) {
   return lista
 }
 
+/**
+ * Com 2 ou mais instalações de pacotes, pergunta se rodam em sequência ou em paralelo. Em paralelo,
+ * elas viram UMA etapa (no lugar da primeira) com um bloco ao vivo, uma linha por instalação. A
+ * configuração (chaves, migrate) continua depois e em ordem: depende dos pacotes já instalados.
+ * Sem terminal interativo, ou com `--tudo`, o padrão é sequencial; `--paralelo`/`--sequencial` decidem sem perguntar.
+ *
+ * @param {EtapaDoSetup[]} etapas
+ * @returns {Promise<EtapaDoSetup[]>}
+ */
+async function escolherModoDeInstalacao(etapas, contexto, { tudo = false, paralelo = false, sequencial = false } = {}) {
+  const instalacoes = etapas.filter(etapa => etapa.instalacao)
+  if (instalacoes.length < 2 || sequencial) {
+    return etapas
+  }
+
+  const { perguntas, saida } = contexto
+  let emParalelo = paralelo
+  if (!paralelo && !tudo && perguntas.interativo) {
+    emParalelo =
+      (await perguntas.escolher(
+        `Como instalar os pacotes dos ${instalacoes.length} apps?`,
+        [
+          { valor: 'sequencial', rotulo: 'Em sequência', detalhe: '(um de cada vez; saída mais simples)' },
+          { valor: 'paralelo', rotulo: 'Em paralelo', detalhe: '(todos ao mesmo tempo; mais rápido, com o andamento de cada um na tela)' },
+        ],
+        { padrao: 'paralelo', dica: 'Em paralelo a internet e o disco são divididos, mas o total costuma ser bem menor.' },
+      )) === 'paralelo'
+    saida.write('\n')
+  }
+
+  if (!emParalelo) {
+    return etapas
+  }
+
+  const nomes = instalacoes.map(({ titulo }) => titulo)
+  const grupo = {
+    titulo: 'Pacotes dos apps (em paralelo)',
+    porque: `Instalando ao mesmo tempo: ${nomes.join(', ')}.`,
+    executar: () => instalarEmParalelo(instalacoes.map(({ instalacao }) => instalacao), contexto),
+  }
+  const primeira = etapas.indexOf(instalacoes[0])
+  const resto = etapas.filter(etapa => !etapa.instalacao)
+
+  return [...resto.slice(0, primeira), grupo, ...resto.slice(primeira)]
+}
+
 /** [0/N]: o que cada família precisa no PATH, com a versão encontrada. Falta algo → para aqui. */
 async function conferirFerramentas(contexto, total) {
   const { saida, estilo, grupos } = contexto
@@ -201,14 +257,13 @@ async function conferirFerramentas(contexto, total) {
   return true
 }
 
+const rodarInstalacao = (etapa, cwd, contexto, aoSaida) =>
+  contexto.executar(etapa.comando, etapa.args, { cwd, shell: precisaDeShell(), timeout: 0, env: { NO_COLOR: '1' }, aoSaida })
+
 /** Roda a instalação com spinner; a saída só aparece (as 15 últimas linhas) se falhar. */
 async function instalar(etapa, cwd, contexto) {
   const { saida, estilo, terminal } = contexto
-  const { resultado, tempo } = await comSpinner(
-    etapa.texto,
-    () => contexto.executar(etapa.comando, etapa.args, { cwd, shell: precisaDeShell(), timeout: 0, env: { NO_COLOR: '1' } }),
-    { saida, terminal, estilo },
-  )
+  const { resultado, tempo } = await comSpinner(etapa.texto, () => rodarInstalacao(etapa, cwd, contexto), { saida, terminal, estilo })
 
   if (resultado.ok) {
     saida.write(`      ${estilo.verde('✔')} Pronto. ${estilo.suave(`(${tempo})`)}\n\n`)
@@ -216,16 +271,49 @@ async function instalar(etapa, cwd, contexto) {
     return true
   }
 
+  relatarFalha(etapa, resultado, contexto)
+  saida.write(`      ${RODAPE}\n\n`)
+
+  return false
+}
+
+/**
+ * Todas as instalações ao mesmo tempo, com o andamento de cada uma na tela. Uma falha não derruba as
+ * outras: espera todas terminarem e então mostra o erro de cada que falhou.
+ *
+ * @param {Array<{ etapa: import('../presets/tipos.mjs').Instalacao, cwd: string }>} instalacoes
+ */
+async function instalarEmParalelo(instalacoes, contexto) {
+  const { saida, estilo, terminal } = contexto
+  const resultados = await comProgressoParalelo(
+    instalacoes.map(({ etapa, cwd }) => ({ texto: etapa.titulo, executar: aoSaida => rodarInstalacao(etapa, cwd, contexto, aoSaida) })),
+    { saida, terminal, estilo },
+  )
+  saida.write('\n')
+
+  const falhas = resultados.flatMap(({ resultado }, i) => (resultado.ok ? [] : [{ etapa: instalacoes[i].etapa, resultado }]))
+  if (!falhas.length) {
+    saida.write(`      ${estilo.verde('✔')} Pacotes de ${instalacoes.length} apps instalados.\n\n`)
+
+    return true
+  }
+
+  falhas.forEach(({ etapa, resultado }) => relatarFalha(etapa, resultado, contexto))
+  saida.write(`      ${RODAPE}\n\n`)
+
+  return false
+}
+
+/** O comando que falhou, as 15 últimas linhas da saída e o "Como resolver" da instalação. */
+function relatarFalha(etapa, resultado, { saida, estilo }) {
   const ultimas = `${resultado.saida}\n${resultado.erro}`.trim().split('\n').slice(-15)
-  saida.write(`      ${estilo.vermelho('✖')} ${estilo.negrito(`${etapa.comando} ${etapa.args.join(' ')} falhou.`)}\n\n`)
+  saida.write(`      ${estilo.vermelho('✖')} ${estilo.negrito(`${etapa.titulo}: ${etapa.comando} ${etapa.args.join(' ')} falhou.`)}\n\n`)
   if (ultimas[0]) {
     saida.write(`${estilo.suave(ultimas.map(linha => `        │ ${linha}`).join('\n'))}\n\n`)
   }
   saida.write(`      ${estilo.amarelo('Como resolver:')}\n`)
   etapa.passosSeFalhar.forEach((passo, i) => saida.write(`        ${i + 1}. ${passo}\n`))
-  saida.write(`\n      ${RODAPE}\n\n`)
-
-  return false
+  saida.write('\n')
 }
 
 function proximosPassos(contexto) {

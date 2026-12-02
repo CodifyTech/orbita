@@ -16,6 +16,7 @@ import { execFile, spawn } from 'node:child_process'
  * @property {number} [timeout]                 ms (padrão 15 s; 0 = sem limite)
  * @property {Record<string, string>} [env]     somadas ao ambiente atual
  * @property {boolean} [shell]                  passa por cmd/sh: necessário no Windows para .bat/.cmd (php do Herd, composer, npm)
+ * @property {(texto: string) => void} [aoSaida]  recebe stdout/stderr enquanto o programa roda (a saída guardada continua igual)
  */
 
 /**
@@ -23,11 +24,11 @@ import { execFile, spawn } from 'node:child_process'
  */
 
 /** @type {Executor} */
-export function executar(comando, args = [], { cwd, timeout = 15_000, env, shell = false } = {}) {
+export function executar(comando, args = [], { cwd, timeout = 15_000, env, shell = false, aoSaida } = {}) {
   const [programa, argumentos] = shell ? [linhaDeComando(comando, args), []] : [comando, args]
 
   return new Promise(resolve => {
-    execFile(
+    const filho = execFile(
       programa,
       argumentos,
       {
@@ -42,6 +43,11 @@ export function executar(comando, args = [], { cwd, timeout = 15_000, env, shell
       (falha, saida, stderr) =>
         resolve({ ok: !falha, saida: saida ?? '', erro: stderr || (falha && !saida ? falha.message : '') || '' }),
     )
+
+    if (aoSaida) {
+      filho.stdout?.on('data', pedaco => aoSaida(String(pedaco)))
+      filho.stderr?.on('data', pedaco => aoSaida(String(pedaco)))
+    }
   })
 }
 
