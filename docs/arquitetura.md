@@ -128,6 +128,8 @@ O **APK de teste** (e o "Abrir no Android Studio") é comum ao Expo e ao Ionic c
 põe as ações no plano (chamada pela família `expo` e pela `node` quando o preset é `ionic` e o app
 usa Capacitor), `etapasDoApk`/`avisosDaApi` são puras e testadas, e o próprio arquivo é o script
 das ações (`node apk.mjs gerar|instalar|studio expo|capacitor …`, com a pasta do app como cwd).
+
+O **AAB de produção** (Play Store) do Expo e do Ionic com Capacitor mora em `presets/aab.mjs` (menu `a`: "Gerar AAB — assinado" e "— sem certificado"; `node aab.mjs gerar expo|capacitor <gerenciador> assinado|debug`): Expo = `expo prebuild --clean` + `gradlew bundleRelease`; Capacitor = build web + `cap sync` + `bundleRelease` (o android/ do Capacitor é do dev e nunca é apagado). A assinatura vem de `ambiente/assinatura.mjs` (`keystore.properties` + `credenciais/` na pasta do app, ou variáveis `ORBITA_KEYSTORE_*`) e entra no Gradle por um init script, sem editar o projeto gerado; senhas só por variável de ambiente. `codify keystore` cria o certificado e `codify build` roda o AAB; o fluxo dos dois está em `src/build/`.
 `presets/binario.mjs` monta o `npx`/`pnpm exec`/`bunx` do gerenciador para `expo` e `cap`.
 
 **Famílias de frontend.** `familia.frontend = true` (node, expo) marca quem fala com a API local: é

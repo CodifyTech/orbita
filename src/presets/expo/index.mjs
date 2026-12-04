@@ -13,6 +13,7 @@ import { listarDispositivos, localizarAdb, pacoteInstalado, reverter } from '../
 import { executarVisivel, linhaDeComando, precisaDeShell } from '../../ambiente/executar.mjs'
 import { ipDaRedeLocal } from '../../ambiente/rede.mjs'
 import { apiLocal, apontaParaEstaMaquina, comOrigem, envDoFrontend, urlDaApiDoApp } from '../../projeto/urls.mjs'
+import { acoesDoAab } from '../aab.mjs'
 import { acoesDoApk } from '../apk.mjs'
 import { comandoDoScript, diagnosticarApp, familiaNode, planoDoApp, scriptsDaPasta } from '../node.mjs'
 import { PADROES_EXPO } from '../padroes.mjs'
@@ -137,6 +138,7 @@ export const familiaExpo = {
         : []),
       ...(app.devClient ? [{ titulo: 'Instalar o dev client no Android', detalhe: linhaDeComando(comandoDoBuild, argsDoBuild), comando: linhaDeComando(comandoDoBuild, argsDoBuild), cwd: grupo.cwd }] : []),
       ...acoesDoApk('expo', grupo, contexto, { instalar: Boolean(adb) }),
+      ...acoesDoAab('expo', grupo, contexto),
       ...base.acoes,
     ]
 

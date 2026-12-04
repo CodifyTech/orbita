@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { gravarEnv, lerEnv } from '../ambiente/env.mjs'
 import { versaoDe } from '../ambiente/ferramentas.mjs'
 import { apiLocal, apontaParaEstaMaquina, envDoFrontend, urlDaApiDoApp } from '../projeto/urls.mjs'
+import { acoesDoAab } from './aab.mjs'
 import { acoesDoApk, usaCapacitor } from './apk.mjs'
 import { PADROES_NODE } from './padroes.mjs'
 
@@ -108,8 +109,8 @@ export const familiaNode = {
     const base = planoDoApp(grupo, contexto)
     const ionic = grupo.servicos.some(servico => servico.preset?.nome === 'ionic')
 
-    // App Ionic com Capacitor vira APK de teste (o Cordova fica de fora).
-    return ionic && usaCapacitor(grupo.cwd) ? { ...base, acoes: [...acoesDoApk('capacitor', grupo, contexto), ...base.acoes] } : base
+    // App Ionic com Capacitor vira APK de teste e AAB de produção (o Cordova fica de fora).
+    return ionic && usaCapacitor(grupo.cwd) ? { ...base, acoes: [...acoesDoApk('capacitor', grupo, contexto), ...acoesDoAab('capacitor', grupo, contexto), ...base.acoes] } : base
   },
 }
 

@@ -203,7 +203,7 @@ export function avisosDaApi({ tipo, variavel, valor, ip }) {
  *
  * @returns {Promise<{ env: Record<string, string>, erro: string | null }>}
  */
-async function ambienteDoGradle(pasta, { executar, env, plataforma, existe }) {
+export async function ambienteDoGradle(pasta, { executar, env, plataforma, existe }) {
   const extras = {}
 
   if (!env.ANDROID_HOME && !env.ANDROID_SDK_ROOT && !existe(join(pasta, 'android', 'local.properties'))) {
@@ -376,9 +376,10 @@ export async function rodarApk(
 }
 
 /** Roda as etapas em ordem, com a saída visível; para na primeira que falha. */
-async function rodarEtapas(etapas, { pasta, env, executarVisivel, plataforma, escrever }) {
+export async function rodarEtapas(etapas, { pasta, env, executarVisivel, plataforma, escrever }) {
   for (const [indice, etapa] of etapas.entries()) {
     escrever(`[${indice + 1}/${etapas.length}] ${etapa.titulo} — ${linhaDeComando(etapa.comando, etapa.args)}`)
+    const inicio = Date.now()
     const codigo = await executarVisivel(etapa.comando, etapa.args, {
       cwd: etapa.subpasta ? join(pasta, etapa.subpasta) : pasta,
       env,
@@ -389,13 +390,14 @@ async function rodarEtapas(etapas, { pasta, env, executarVisivel, plataforma, es
 
       return false
     }
+    escrever(`✔ ${etapa.titulo} (${Math.round((Date.now() - inicio) / 1000)}s)`)
   }
 
   return true
 }
 
 /** Capacitor sem android/ e sem o pacote @capacitor/android: ensina a instalar. */
-function faltaPlataformaAndroid(tipo, gerenciador, { pasta, temAndroid, existe, escrever }) {
+export function faltaPlataformaAndroid(tipo, gerenciador, { pasta, temAndroid, existe, escrever }) {
   if (tipo !== 'capacitor' || temAndroid || existe(join(pasta, 'node_modules', '@capacitor', 'android'))) {
     return false
   }
@@ -421,7 +423,7 @@ function dicaDaInstalacao(erro) {
   return ''
 }
 
-function scriptsDe(pasta) {
+export function scriptsDe(pasta) {
   try {
     return JSON.parse(readFileSync(join(pasta, 'package.json'), 'utf8')).scripts ?? {}
   } catch {
@@ -429,7 +431,7 @@ function scriptsDe(pasta) {
   }
 }
 
-function tamanho(arquivo) {
+export function tamanho(arquivo) {
   try {
     return ` (${(statSync(arquivo).size / 1024 / 1024).toFixed(1)} MB)`
   } catch {
