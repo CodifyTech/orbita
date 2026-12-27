@@ -111,4 +111,4 @@ sugira — a regra do time prevalece.
 4. ✅ `dev` (plano → painel), com `--only/--except/--inline/--no-restart/--sem-checagem` (+ `--listar`, `--plano`)
 5. ✅ presets e `init`
 6. ✅ `setup`
-7. ⬜ primeira publicação no npm público
+7. ✅ primeira publicação no npm público
