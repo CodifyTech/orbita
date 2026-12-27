@@ -1,6 +1,6 @@
 {
   "name": "@codifytech/orbita",
-  "version": "0.13.0",
+  "version": "0.13.2",
   "description": "CLI para subir, vigiar e diagnosticar o ambiente local de desenvolvimento: um painel de terminal com uma aba por serviço.",
   "type": "module",
   "license": "MIT",
