@@ -27,7 +27,8 @@
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org"
+    "registry": "https://registry.npmjs.org",
+    "@codifytech:registry": "https://registry.npmjs.org"
   },
   "scripts": {
     "dev": "node --env-file=.env bin/codify.mjs dev",
