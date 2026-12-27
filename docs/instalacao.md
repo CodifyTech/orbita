@@ -72,7 +72,7 @@ A publicação vai para o registry público do npm (`publishConfig` do `package.
 autenticado (`npm login`) e ser membro da organização `codifytech` no npm.
 
 ```bash
-npm test                  # nunca publique com teste quebrado
+pnpm test                 # nunca publique com teste quebrado
 npm version minor         # ajusta a versão (e cria a tag, se for um repositório git)
 npm publish
 ```

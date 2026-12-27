@@ -223,8 +223,7 @@ docs/                 Arquitetura, configuração e instalação.
 Requisitos: **Node 24 ou superior**. O pacote não tem nenhuma dependência de runtime.
 
 ```bash
-npm test                   # node --test (sem framework de teste externo)
-bun test                   # os dois runners precisam passar
+pnpm test                  # node --test (sem framework de teste externo)
 node bin/codify.mjs help   # roda o Órbita direto do repositório
 ```
 

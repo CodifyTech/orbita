@@ -71,8 +71,10 @@ erro fatal); mudou o formato, mude `presets/laravel/consulta.mjs` e o teste.
 
 ## Comandos
 
-- `npm test` (`node --test "test/**/*.test.mjs"`) ou `bun test` — testes (sem framework externo).
-  Os dois precisam passar.
+- Gerenciador de pacotes do repositório: **pnpm** (`packageManager` no `package.json`; só o
+  `pnpm-lock.yaml`). Isso vale para desenvolver o Órbita, não para quem o usa.
+- `pnpm test` (`node --test "test/**/*.test.mjs"`) — testes, sempre no Node (sem framework externo).
+  Não usar `bun test`.
 - ESLint: ainda não adicionado (só entra como devDependency; nada de dependência de runtime).
 - Publicação: `npm publish` com o registry público do npm (ver `docs/instalacao.md`).
 

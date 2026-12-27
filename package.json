@@ -4,6 +4,7 @@
   "description": "CLI para subir, vigiar e diagnosticar o ambiente local de desenvolvimento: um painel de terminal com uma aba por serviço.",
   "type": "module",
   "license": "MIT",
+  "packageManager": "pnpm@12.23.0",
   "author": "CodifyTech <https://codifytech.com.br>",
   "repository": {
     "type": "git",

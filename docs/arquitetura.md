@@ -246,7 +246,7 @@ codify dev --except=web
 
 ## Como testar
 
-- `npm test` (ou `bun test`). Só `node:test`; os dois runners precisam passar.
+- `pnpm test`: só `node:test`, rodando no Node.
 - **Unidade pura** é a regra: env, leitores, define-config, help, presets, plano, alvos do parar.
 - **Contexto falso** ([`test/_ajudantes/projeto-falso.mjs`](../test/_ajudantes/projeto-falso.mjs)):
   monta um projeto numa pasta temporária, com perguntas de resposta pronta e executor falso. É
