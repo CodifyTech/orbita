@@ -48,7 +48,7 @@ codify help     # todos os comandos e scripts do projeto
 
 ## Instalação
 
-Precisa do **Node 24 ou superior**.
+Precisa do **Node 26 ou superior**.
 
 ```bash
 npm install --save-dev @codifytech/orbita   # no projeto (recomendado: fixa a versão no lockfile)
@@ -220,7 +220,7 @@ docs/                 Arquitetura, configuração e instalação.
 
 ## Desenvolvimento
 
-Requisitos: **Node 24 ou superior**. O pacote não tem nenhuma dependência de runtime.
+Requisitos: **Node 26 ou superior**. O pacote não tem nenhuma dependência de runtime.
 
 ```bash
 pnpm test                  # node --test (sem framework de teste externo)

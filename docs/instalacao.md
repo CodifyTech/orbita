@@ -1,6 +1,6 @@
 # Instalação
 
-O Órbita é um pacote público no npm: não precisa de conta nem de token. Requer **Node 24 ou superior**.
+O Órbita é um pacote público no npm: não precisa de conta nem de token. Requer **Node 26 ou superior**.
 
 ```bash
 # No projeto (recomendado): fixa a versão do Órbita no lockfile, para o time todo
