@@ -1,6 +1,6 @@
 // `defineConfig`: valida o orbita.config.mjs e preenche os padrões.
 //
-// Regra da casa: o Órbita não adivinha nada em tempo de execução. Por isso uma chave desconhecida
+// Regra do projeto: o Órbita não adivinha nada em tempo de execução. Por isso uma chave desconhecida
 // (um "servico" no lugar de "servicos", por exemplo) é erro, não é ignorada em silêncio.
 import { ErroDeConfig } from '../erros.mjs'
 
@@ -46,7 +46,7 @@ export function defineConfig(entrada) {
 
   const nome = campoTexto(entrada, 'nome', 'configuração', problemas)
   if (!nome) {
-    problemas.push('"nome" é obrigatório (ex.: nome: "FoodOS")')
+    problemas.push('"nome" é obrigatório (ex.: nome: "Minha Loja")')
   }
 
   const config = {

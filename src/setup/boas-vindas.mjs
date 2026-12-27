@@ -35,7 +35,7 @@ export async function boasVindas(contexto) {
   const regua = estilo.suave('─'.repeat(25))
   saida.write(`\n  ${regua} ${estilo.negrito('por')} ${estilo.degrade('CodifyTech', CORES.AZUL, CORES.ROXO)} ${regua}\n\n`)
 
-  await digitar(`  ${estilo.negrito('Bem-vindo(a) à CodifyTech!')} 👋`, contexto)
+  await digitar(`  ${estilo.negrito('Bem-vindo(a) ao Codify Órbita, da CodifyTech!')} 👋`, contexto)
   await digitar(`  Você está prestes a rodar o ${estilo.negrito(nome)}${slogan ? `: ${slogan.charAt(0).toLowerCase()}${slogan.slice(1)}` : ''}.`, contexto)
   await digitar('  Vou preparar tudo na sua máquina e explicar cada passo.', contexto)
   saida.write(`\n  ${estilo.suave('Leva alguns minutos na primeira vez. Pode rodar de novo a qualquer momento: nada é sobrescrito.')}\n\n`)

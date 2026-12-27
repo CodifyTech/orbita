@@ -9,7 +9,7 @@ const estilo = criarEstilo({ usaCor: false })
 
 const projeto = (extra = {}) => ({
   config: defineConfig({
-    nome: 'FoodOS',
+    nome: 'Minha Loja',
     gerenciador: 'bun',
     servicos: { server: { preset: 'laravel:server' }, web: { preset: 'vite' } },
   }),
@@ -33,13 +33,13 @@ describe('casaComFiltro', () => {
 })
 
 describe('agruparScripts', () => {
-  const nomes = ['setup', 'dev', 'dev:api', 'test:web', 'lint', 'build:agente', 'verificar', 'deploy']
+  const nomes = ['setup', 'dev', 'dev:api', 'test:web', 'lint', 'build:app', 'verificar', 'deploy']
 
   it('separa em ambiente local, qualidade e outros', () => {
     assert.deepEqual(agruparScripts(nomes), {
       grupos: [
         { titulo: 'Ambiente local', nomes: ['setup', 'dev', 'dev:api'] },
-        { titulo: 'Qualidade', nomes: ['test:web', 'lint', 'build:agente', 'verificar'] },
+        { titulo: 'Qualidade', nomes: ['test:web', 'lint', 'build:app', 'verificar'] },
       ],
       outros: ['deploy'],
     })

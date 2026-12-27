@@ -4,7 +4,7 @@ import { LOGO_PADRAO, exibirBanner, montarLinhaCompacta, montarLinhaDoComando } 
 import { criarEstilo } from '../src/ui/estilo.mjs'
 import { TERMINAL_SIMPLES, criarSaidaFalsa } from './_ajudantes/saida-falsa.mjs'
 
-const config = { nome: 'FoodOS', slogan: 'Gestão e PDV', logo: null }
+const config = { nome: 'Minha Loja', slogan: 'Vendas online', logo: null }
 const estilo = criarEstilo({ usaCor: false })
 
 const exibir = async opcoes => {
@@ -18,7 +18,7 @@ describe('exibirBanner', () => {
   it('mostra logo, assinatura, slogan, site e a linha do comando', async () => {
     const texto = await exibir({ comando: 'dev', descricao: 'Sobe tudo' })
 
-    for (const esperado of [LOGO_PADRAO[0], 'desenvolvido e mantido por CodifyTech', 'Gestão e PDV', 'https://codifytech.com.br']) {
+    for (const esperado of [LOGO_PADRAO[0], 'desenvolvido e mantido por CodifyTech', 'Vendas online', 'https://codifytech.com.br']) {
       assert.ok(texto.includes(esperado), `faltou: ${esperado}`)
     }
     assert.ok(texto.includes('▶ codify dev  —  Sobe tudo'))
@@ -51,7 +51,7 @@ describe('exibirBanner', () => {
 
     assert.equal(texto.trim().split('\n').length, 1)
     assert.ok(texto.includes('CodifyTech › dev'))
-    assert.ok(texto.includes('FoodOS'))
+    assert.ok(texto.includes('Minha Loja'))
   })
 
   it('só mexe no cursor quando anima', async () => {

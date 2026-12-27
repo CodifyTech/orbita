@@ -1,7 +1,7 @@
 // Escreve o que o `codify init` descobriu: o texto do orbita.config.mjs e os scripts do package.json.
 import { BINARIO, NOME_DO_PACOTE } from '../constantes.mjs'
 
-/** Scripts que todo projeto ganha (modelo: a raiz do FoodOS). */
+/** Scripts que todo projeto ganha. */
 export const SCRIPTS_PADRAO = {
   setup: { comando: `${BINARIO} setup`, descricao: 'Prepara tudo: dependências, .env, chaves, banco (+ seed em banco vazio)' },
   dev: { comando: `${BINARIO} dev`, descricao: 'Sobe todos os serviços num painel de terminal, checando o ambiente antes' },

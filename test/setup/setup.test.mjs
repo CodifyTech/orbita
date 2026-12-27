@@ -46,7 +46,7 @@ describe('rodarSetup', () => {
 
     const texto = contexto.saida.texto()
     assert.ok(chamadas.includes('bun install'))
-    assert.match(texto, /Bem-vindo\(a\) à CodifyTech!/)
+    assert.match(texto, /Bem-vindo\(a\) ao Codify Órbita, da CodifyTech!/)
     assert.match(texto, /\[0\/3\] Conferindo as ferramentas/)
     assert.match(texto, /\[1\/3\] Pacotes de frontend/)
     assert.match(texto, /\[2\/3\] Frontend/)

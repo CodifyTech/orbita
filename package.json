@@ -1,9 +1,9 @@
 {
   "name": "@codifytech/orbita",
   "version": "0.13.0",
-  "description": "CLI da CodifyTech para subir, vigiar e diagnosticar o ambiente local de qualquer projeto da casa.",
+  "description": "CLI para subir, vigiar e diagnosticar o ambiente local de desenvolvimento: um painel de terminal com uma aba por serviço.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "author": "CodifyTech <https://codifytech.com.br>",
   "repository": {
     "type": "git",
@@ -26,10 +26,26 @@
     "node": ">=24"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
   },
   "scripts": {
     "dev": "node --env-file=.env bin/codify.mjs dev",
     "test": "node --test \"test/**/*.test.mjs\""
-  }
+  },
+  "keywords": [
+    "cli",
+    "dev",
+    "ambiente-local",
+    "terminal",
+    "laravel",
+    "vite",
+    "nuxt",
+    "next",
+    "expo",
+    "dotnet",
+    "python"
+  ],
+  "homepage": "https://github.com/CodifyTech/orbita#readme",
+  "bugs": "https://github.com/CodifyTech/orbita/issues"
 }

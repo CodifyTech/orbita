@@ -58,15 +58,15 @@ describe('raizDaSessao', () => {
     assert.equal(raizDaSessao(1, ciclo), null)
   })
 
-  it('reconhece as formas de iniciar o dev (codify, monitor do FoodOS, artisan)', () => {
+  it('reconhece as formas de iniciar o dev (codify, concurrently, artisan)', () => {
     const casa = comando => PADROES_DE_SESSAO.some(padrao => padrao.test(comando))
 
     assert.ok(casa('node C:\\app\\node_modules\\@codifytech\\orbita\\bin\\codify.mjs dev'))
     assert.ok(casa('cmd /c codify dev --only=x'))
-    assert.ok(casa('node monitor.mjs --except=web'))
-    assert.ok(casa('php artisan foodos:dev'))
+    assert.ok(casa('node node_modules/concurrently/index.js'))
     assert.ok(casa('php artisan dev'))
     assert.ok(!casa('node codify.mjs parar'))
+    assert.ok(!casa('node monitor.mjs'))
     assert.ok(!casa('php artisan device:list'))
   })
 })

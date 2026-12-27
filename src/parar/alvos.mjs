@@ -1,4 +1,4 @@
-// Quem o `codify parar` encerra. Porta do `PararCommand.php` do FoodOS.
+// Quem o `codify parar` encerra.
 //
 // Para cada serviço com porta, olha a porta base e as 10 seguintes (o `dev` pode ter trocado por estar
 // ocupada). Encerra a SESSÃO do dev inteira (fila e scheduler juntos, que não ocupam porta). Fora da

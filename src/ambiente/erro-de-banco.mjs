@@ -1,5 +1,5 @@
 // Traduz a mensagem de erro do banco em "o que aconteceu" e "o que fazer", para o dev não receber um
-// SQLSTATE cru. Porta do `ErroDeBanco.php` do FoodOS. A mensagem vem do PDO (via ambiente.php do
+// SQLSTATE cru. A mensagem vem do PDO (via ambiente.php do
 // preset laravel), mas os trechos dos clientes Node (mysql2, pg) também são reconhecidos.
 
 export const TIPOS = Object.freeze({

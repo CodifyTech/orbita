@@ -1,6 +1,7 @@
 # Codify Órbita
 
-> A CLI da CodifyTech para **subir, vigiar e diagnosticar o ambiente local** de qualquer projeto da casa.
+> CLI para **subir, vigiar e diagnosticar o ambiente local** de desenvolvimento do seu projeto.
+> Criado e mantido pela [CodifyTech](https://codifytech.com.br).
 
 Hoje cada projeto tem seus próprios scripts para rodar o ambiente de desenvolvimento: um para subir
 a API, outro para o front, outro para a fila. Quando algo dá errado (porta ocupada, banco fora do
@@ -15,9 +16,6 @@ codify doctor   # algo estranho? confere o ambiente e conserta o que estiver err
 codify parar    # derruba o que ficou rodando (terminal fechado, sobra de outro dev)
 codify help     # todos os comandos e scripts do projeto
 ```
-
-O Órbita nasceu da extração dos scripts da raiz do monorepo FoodOS, que já o usa. A lista do que ele
-herdou está em [docs/origem-foodos.md](docs/origem-foodos.md).
 
 ---
 
@@ -50,18 +48,14 @@ herdou está em [docs/origem-foodos.md](docs/origem-foodos.md).
 
 ## Instalação
 
-O pacote é privado, publicado no **GitHub Packages** da organização CodifyTech. Você autentica uma
-vez no `~/.npmrc` e instala como qualquer pacote:
+Precisa do **Node 24 ou superior**.
 
 ```bash
-bun install --save-dev @codifytech/orbita   # no projeto (recomendado: fixa a versão no lockfile)
-bun install --global @codifytech/orbita     # opcional: deixa o comando `codify` em qualquer pasta
+npm install --save-dev @codifytech/orbita   # no projeto (recomendado: fixa a versão no lockfile)
+npm install --global @codifytech/orbita     # opcional: deixa o comando `codify` em qualquer pasta
 ```
 
-> **Use o `bun` para instalar.** O `npm install` não funcionou para este pacote, então a instalação
-> oficial é pelo bun.
-
-Passo a passo do token em [docs/instalacao.md](docs/instalacao.md).
+Com bun, pnpm ou yarn também funciona. Mais detalhes em [docs/instalacao.md](docs/instalacao.md).
 
 > **Atenção: instalar no projeto não põe o `codify` no PATH.** O binário fica em
 > `node_modules/.bin`, então, só com a instalação local, digitar `codify init` no terminal dá
@@ -156,7 +150,7 @@ Scripts do projeto que não são do Órbita ganham o mesmo cabeçalho com `codif
 
 | Variável | Efeito |
 |---|---|
-| `ORBITA_PHP` | PHP a usar quando o do PATH é de outra versão (ex.: `C:/wamp64/bin/php/php8.5.0/php.exe`) |
+| `ORBITA_PHP` | PHP a usar quando o do PATH é de outra versão (ex.: `C:/php-8.5/php.exe`) |
 | `ORBITA_BANNER=compacto` | banner de uma linha (para scripts que encadeiam etapas) |
 | `ORBITA_PLANO=<arquivo>` | o `dev` sobe direto de um plano gravado, sem checar nada |
 | `NO_COLOR` · `CI` | sem cores · sem animações |
@@ -202,10 +196,10 @@ src/
   config/             Ler, validar e localizar o orbita.config.mjs (defineConfig).
   ambiente/           O "chão de fábrica": .env, portas, processos, memória, programas do SO.
   ui/                 Cores, perguntas, tabela, spinner, mensagens.
-  banner.mjs          O cabeçalho CodifyTech.
+  banner.mjs          O cabeçalho dos comandos.
 
 test/                 Espelha o src/ (test/doctor testa src/doctor, e assim por diante).
-docs/                 Arquitetura, configuração, instalação, origem no FoodOS.
+docs/                 Arquitetura, configuração e instalação.
 ```
 
 ### Glossário (o código é em português)
@@ -268,10 +262,9 @@ Convenções:
 
 - [docs/arquitetura.md](docs/arquitetura.md): camadas, conceitos, regra de dependência, decisões.
 - [docs/configuracao.md](docs/configuracao.md): todas as chaves, os presets e as preferências da máquina.
-- [docs/instalacao.md](docs/instalacao.md): token do GitHub Packages, `.npmrc`, publicação.
-- [docs/origem-foodos.md](docs/origem-foodos.md): o que o Órbita herdou do FoodOS, item a item.
+- [docs/instalacao.md](docs/instalacao.md): como instalar, autocomplete, publicação.
 - [CLAUDE.md](CLAUDE.md): decisões já tomadas e convenções.
 
 ---
 
-Desenvolvido e mantido por [CodifyTech](https://codifytech.com.br).
+Desenvolvido e mantido por [CodifyTech](https://codifytech.com.br). Distribuído sob a [licença MIT](LICENSE).

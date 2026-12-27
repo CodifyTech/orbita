@@ -171,7 +171,7 @@ são suportados.
 
 ### `src/painel/`
 
-O monitor do `dev`, port modular do `monitor.mjs` do FoodOS. Recebe um Plano e não sabe nada de
+O monitor do `dev`. Recebe um Plano e não sabe nada de
 stack. `index.mjs` só liga as peças:
 
 | Arquivo | Responsabilidade |

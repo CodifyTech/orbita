@@ -1,5 +1,5 @@
 // Etapas do `codify setup` para um app Laravel: .env, chaves, banco (migrate e, se vazio, seed).
-// Porta do `SetupCommand.php` do FoodOS. Pode rodar de novo sem estragar nada.
+// Pode rodar de novo sem estragar nada.
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import { gravarEnv, lerEnv } from '../../ambiente/env.mjs'

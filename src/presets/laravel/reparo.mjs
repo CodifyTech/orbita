@@ -1,6 +1,5 @@
 // Consertos do Laravel que o doctor oferece: banco inacessível (host/porta, usuário/senha, banco
 // inexistente) e migrations. Cada "sim" grava no .env do app; o doctor então confere tudo de novo.
-// Porta do `ReparoDev.php` do FoodOS.
 import { join } from 'node:path'
 import { gravarEnv } from '../../ambiente/env.mjs'
 import { explicarErroDeBanco, TIPOS, tipoDoErro } from '../../ambiente/erro-de-banco.mjs'

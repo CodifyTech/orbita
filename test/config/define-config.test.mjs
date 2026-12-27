@@ -16,8 +16,8 @@ const problemasDe = entrada => {
 
 describe('defineConfig', () => {
   it('aceita só o nome e preenche os padrões', () => {
-    assert.deepEqual(defineConfig({ nome: 'FoodOS' }), {
-      nome: 'FoodOS',
+    assert.deepEqual(defineConfig({ nome: 'Minha Loja' }), {
+      nome: 'Minha Loja',
       slogan: '',
       logo: null,
       gerenciador: 'npm',
@@ -83,7 +83,7 @@ describe('defineConfig', () => {
   })
 
   it('rejeita logo que não é lista de textos', () => {
-    assert.match(problemasDe({ nome: 'X', logo: 'FOODOS' }).join('\n'), /"logo"/)
+    assert.match(problemasDe({ nome: 'X', logo: 'TEXTO' }).join('\n'), /"logo"/)
   })
 
   it('rejeita descrições que não são texto', () => {

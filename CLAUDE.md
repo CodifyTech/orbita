@@ -1,21 +1,19 @@
 # CLAUDE.md — Codify Órbita
 
-CLI privada da CodifyTech para subir, vigiar e diagnosticar o ambiente local de qualquer projeto
-da casa: um painel de terminal com uma aba por serviço, doctor que conserta o ambiente, `parar`
-que derruba sobras, `setup` de primeira vez e `help` dos scripts. Nasce da extração dos scripts da
-raiz do monorepo FoodOS (`C:\Repos\clientes\FoodOS`), que será o primeiro projeto a consumi-la.
+CLI pública (open source, MIT) para subir, vigiar e diagnosticar o ambiente local de qualquer
+projeto: um painel de terminal com uma aba por serviço, doctor que conserta o ambiente, `parar`
+que derruba sobras, `setup` de primeira vez e `help` dos scripts. Criada e mantida pela CodifyTech.
 
-**Leia `docs/origem-foodos.md` antes de implementar qualquer comando.** Ele lista, item a item, as
-funcionalidades que existem hoje no FoodOS (em Node e em PHP/artisan) e que o Órbita precisa
-preservar integralmente, com o caminho de cada arquivo original para ler o código real.
+**O repositório é público e o pacote é usado por gente de fora:** nada de nomes de clientes ou de
+projetos internos, caminhos de máquina ou credenciais em código, testes, docs e commits. Textos para
+o usuário não presumem que ele trabalha na CodifyTech.
 
 ## Decisões já tomadas (não reabrir)
 
 - **Nome:** produto *Codify Órbita*; pacote `@codifytech/orbita`; comando `codify`
   (`codify dev`, `codify parar`, `codify doctor`, `codify setup`, `codify help`, `codify init`).
-- **Repositório próprio e privado** da organização `CodifyTech` no GitHub; **sem** histórico do
-  FoodOS (começa do zero). Distribuição pelo **GitHub Packages** (`publishConfig.registry =
-  https://npm.pkg.github.com`); o dev autentica uma vez no `~/.npmrc` com token `read:packages`.
+- **Repositório público** da organização `CodifyTech` no GitHub, licença **MIT**. Distribuição pelo
+  **npm** (`publishConfig.registry = https://registry.npmjs.org`, `access: public`).
 - **Node orquestra; o framework responde.** O pacote é Node puro (ESM `.mjs`, sem dependências de
   runtime) e dono de tudo que é genérico: painel, portas, processos, `.env`, prompts, `parar`,
   decisões do doctor/reparo, presets. O que só o Laravel sabe **não é reimplementado**: o preset
@@ -38,7 +36,7 @@ preservar integralmente, com o caminho de cada arquivo original para ler o códi
   projeto e, se existir, delega a ela (como Vite/ESLint), para cada projeto fixar a versão no
   lockfile. Os scripts do `package.json` (`"dev": "codify dev"`) continuam como alternativa.
 - Idioma: conversa, UI, nomes de comandos, docs e commits em **português do Brasil**; código em
-  português como os originais (`servicos`, `portas`, `reparar`…).
+  português (`servicos`, `portas`, `reparar`…).
 
 ## Estrutura
 
@@ -56,7 +54,7 @@ src/config/             defineConfig, raiz do projeto, carregar o orbita.config.
 src/ambiente/           SO: env, portas, processos, filhos, memoria, sistema, ferramentas, erro-de-banco, executar
 src/ui/                 estilo, terminal, perguntas, tabela, spinner, mensagens
 src/banner.mjs, argumentos, repasse, constantes, erros, pausa, versao, index (API: defineConfig)
-docs/                   origem-foodos, arquitetura, configuracao, instalacao
+docs/                   arquitetura, configuracao, instalacao
 test/                   node:test; espelha o src/; ajudantes em test/_ajudantes (contexto falso, plano falso)
 ```
 
@@ -76,12 +74,12 @@ erro fatal); mudou o formato, mude `presets/laravel/consulta.mjs` e o teste.
 - `npm test` (`node --test "test/**/*.test.mjs"`) ou `bun test` — testes (sem framework externo).
   Os dois precisam passar.
 - ESLint: ainda não adicionado (só entra como devDependency; nada de dependência de runtime).
-- Publicação: `npm publish` com o registry do GitHub Packages (ver `docs/instalacao.md`).
+- Publicação: `npm publish` com o registry público do npm (ver `docs/instalacao.md`).
 
 ## Convenções de código
 
 - Português nos nomes (`servicos`, `portas`, `reparar`); sem `;`, aspas simples, 2 espaços,
-  vírgula final (como o `banner.mjs` original). Node >= 24, ESM `.mjs`, JSDoc nos contratos.
+  vírgula final. Node >= 24, ESM `.mjs`, JSDoc nos contratos.
 - Quem interpreta texto do SO (netstat, ps, .env) é função pura testada com amostras; só
   `ambiente/executar.mjs` roda programas externos, e as funções de `ambiente` aceitam `executar` e
   `plataforma` injetáveis para testar Windows e Linux na mesma máquina.
@@ -94,11 +92,10 @@ erro fatal); mudou o formato, mude `presets/laravel/consulta.mjs` e o teste.
 - Preferências desta máquina (`DEV_ONLY`, `DEV_EXCEPT`, `DEV_SERVER_HOST`, `DEV_SERVER_PORT`,
   `DEV_<NOME>_PORT`; Reverb em `REVERB_SERVER_PORT`) ficam no `.env` do primeiro serviço Laravel
   (ou da raiz). O doctor grava ali; o dev troca porta só na execução (env dos filhos).
-- `ORBITA_PHP` escolhe o PHP quando o do PATH é de outra versão (nesta máquina: PATH = 8.4,
-  FoodOS pede 8.5 → `C:/wamp64/bin/php/php8.5.0/php.exe`).
+- `ORBITA_PHP` escolhe o PHP quando o do PATH é de outra versão.
 - Testes de doctor/reparo/setup/plano usam o contexto falso (`test/_ajudantes/projeto-falso.mjs`):
-  pasta temporária, perguntas com resposta pronta, executor falso. Nunca rode fila/scheduler do
-  FoodOS real num teste (consumiriam jobs do banco de dev).
+  pasta temporária, perguntas com resposta pronta, executor falso. Nunca rode fila/scheduler de
+  um projeto real num teste (consumiriam jobs do banco de dev).
 
 ## Commits
 
@@ -114,7 +111,4 @@ sugira — a regra do time prevalece.
 4. ✅ `dev` (plano → painel), com `--only/--except/--inline/--no-restart/--sem-checagem` (+ `--listar`, `--plano`)
 5. ✅ presets e `init`
 6. ✅ `setup`
-7. ✅ `v0.1.0` publicada (só etapas 1–2); `0.2.0` (etapas 3–6) a publicar. Migração do FoodOS feita na
-   `fix/global` dele: scripts do `package.json` → `codify`, `orbita.config.mjs`, `.mjs` da raiz e
-   comandos `foodos:*`/`DevServiceProvider`/`config/dev.php` apagados, docs atualizadas; o FoodOS
-   depende de `@codifytech/orbita@^0.2.0`.
+7. ⬜ primeira publicação no npm público

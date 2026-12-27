@@ -9,8 +9,8 @@ import { lerNomeDoTasklist, lerProcessosDoPowerShell, lerPs } from './leitores-d
  */
 export const PADROES_DE_SESSAO = [
   /codify(?:\.(?:mjs|cmd|js))?["']?\s+dev(?:\s|$)/,
-  /monitor\.mjs|concurrently|@laravel\/multiplex/,
-  /artisan\s+(?:foodos:)?dev(?:\s|$)/,
+  /concurrently|@laravel\/multiplex/,
+  /artisan\s+dev(?:\s|$)/,
 ]
 
 const LIMITE_DA_ARVORE = 30

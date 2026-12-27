@@ -1,4 +1,4 @@
-// Leitura e escrita de arquivos .env. Porta do `EnvArquivo.php` do FoodOS.
+// Leitura e escrita de arquivos .env.
 //
 // Parse compatível com o Dotenv do Laravel (aspas, comentários, `export`, valor em várias linhas).
 // Não expande `${OUTRA_VARIAVEL}`: o Órbita lê o que está escrito, quem expande é o framework.

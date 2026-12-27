@@ -1,5 +1,5 @@
 // Portas do ambiente local: quem está usando, qual a próxima livre e esperar liberar.
-// Porta do `Portas.php` do FoodOS; o que é de processo (encerrar, sessão do dev) está em processos.mjs.
+// O que é de processo (encerrar, sessão do dev) está em processos.mjs.
 import { connect } from 'node:net'
 import { basename } from 'node:path'
 import { pausa } from '../pausa.mjs'

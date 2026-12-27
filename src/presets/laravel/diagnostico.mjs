@@ -1,5 +1,5 @@
 // Doctor do Laravel: chaves, banco (conexão e migrations), Redis, fila e a chave do Reverb no frontend.
-// Porta do `DiagnosticoDev.php` do FoodOS; o estado vem do ambiente.php (grupo.info).
+// O estado vem do ambiente.php (grupo.info).
 import { envDoFrontend } from '../../projeto/urls.mjs'
 import { ehFrontendVite } from '../node.mjs'
 import { explicarFalha } from './consulta.mjs'

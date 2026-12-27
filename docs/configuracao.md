@@ -8,7 +8,7 @@ que vale.
 import { defineConfig } from '@codifytech/orbita'
 
 export default defineConfig({
-  nome: 'FoodOS',
+  nome: 'Minha Loja',
   // …
 })
 ```
@@ -162,7 +162,7 @@ pasta existe.
 ## Preferências desta máquina
 
 O que é de **uma** máquina (e não vai para o git) fica num `.env`: o do primeiro serviço Laravel
-(onde o FoodOS sempre guardou) ou, sem Laravel, o da raiz do projeto.
+ou, sem Laravel, o da raiz do projeto.
 
 | Variável | Efeito |
 |---|---|
@@ -182,7 +182,7 @@ o endereço novo. Se o Reverb muda, `REVERB_PORT` e `VITE_REVERB_PORT` vão junt
 
 | Variável | Efeito |
 |---|---|
-| `ORBITA_PHP` | caminho do PHP a usar, quando o do PATH é de outra versão (ex.: `C:/wamp64/bin/php/php8.5.0/php.exe`) |
+| `ORBITA_PHP` | caminho do PHP a usar, quando o do PATH é de outra versão (ex.: `C:/php-8.5/php.exe`) |
 | `ORBITA_BANNER=compacto` | banner de uma linha |
 | `ORBITA_PLANO=<arquivo>` | o `dev` sobe direto de um plano gravado com `--plano=<arquivo>` (para depurar o painel) |
 | `NO_COLOR` / `CI` | sem cores / sem animações |
@@ -208,14 +208,14 @@ logo: [
 
 Sem `logo`, vale o do próprio Órbita.
 
-## Exemplo completo: FoodOS
+## Exemplo completo
 
 ```js
 import { defineConfig } from '@codifytech/orbita'
 
 export default defineConfig({
-  nome: 'FoodOS',
-  slogan: 'Gestão e PDV para bares e restaurantes',
+  nome: 'Minha Loja',
+  slogan: 'Vendas online',
   gerenciador: 'bun',
   servicos: {
     server: { preset: 'laravel', cwd: 'backend' },

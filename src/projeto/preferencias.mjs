@@ -1,5 +1,5 @@
 // Preferências DESTA máquina (não versionadas): DEV_ONLY, DEV_EXCEPT, DEV_SERVER_HOST e as portas
-// escolhidas pelo doctor. Ficam no .env do primeiro serviço Laravel (onde o FoodOS sempre as guardou)
+// escolhidas pelo doctor. Ficam no .env do primeiro serviço Laravel
 // ou, sem Laravel, no .env da raiz do projeto.
 import { join } from 'node:path'
 import { lerEnv } from '../ambiente/env.mjs'

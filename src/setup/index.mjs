@@ -10,7 +10,7 @@
 // desmarca o que não quer agora. `--tudo` (ou sem terminal interativo) roda tudo sem perguntar.
 // Com 2+ instalações de pacotes, pergunta se rodam em sequência ou em paralelo (`--paralelo`/`--sequencial`).
 //
-// Porta do `setup.mjs` + `SetupCommand.php` do FoodOS. Pode rodar de novo: continua de onde parou.
+// Pode rodar de novo: continua de onde parou.
 import { ofertarAutocomplete } from '../completar/oferta.mjs'
 import { rodarDoctor } from '../doctor/index.mjs'
 import { precisaDeShell } from '../ambiente/executar.mjs'

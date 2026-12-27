@@ -7,7 +7,7 @@ import { criarProjetoTemporario } from '../_ajudantes/saida-falsa.mjs'
 
 describe('parseEnv', () => {
   it('lê chaves simples, ignorando comentários e linhas vazias', () => {
-    assert.deepEqual(parseEnv('# app\nAPP_NAME=FoodOS\n\nAPP_ENV=local\n'), { APP_NAME: 'FoodOS', APP_ENV: 'local' })
+    assert.deepEqual(parseEnv('# app\nAPP_NAME=Loja\n\nAPP_ENV=local\n'), { APP_NAME: 'Loja', APP_ENV: 'local' })
   })
 
   it('aceita `export`, espaços em volta do "=" e CRLF', () => {

@@ -65,7 +65,7 @@ export async function criarKeystore({
 
   mensagens.linha(`\n  ${estilo.negrito('Certificado digital do app')} — vai em ${estilo.ciano(relative(process.cwd(), arquivo) || arquivo)}`)
   const nome = await perguntas.texto('Seu nome ou o do app (CN)', { obrigatorio: true })
-  const organizacao = await perguntas.texto('Empresa (O)', { padrao: 'CodifyTech' })
+  const organizacao = await perguntas.texto('Empresa (O), opcional')
   const alias = await perguntas.texto('Alias da chave', { padrao: 'upload' })
   const senha = await perguntas.senha('Senha do certificado (mín. 6 caracteres)')
   if (senha.length < 6) {

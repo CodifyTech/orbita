@@ -1,6 +1,6 @@
 // Antes de subir, cada porta ocupada vira uma pergunta: usar outra nesta execução, encerrar o
 // processo que sobrou de outro `dev`, deixar o serviço de fora ou cancelar. Sem terminal interativo,
-// troca de porta sozinho. Porta do `SubirCommand::resolverPortas` do FoodOS.
+// troca de porta sozinho.
 import { aguardarLiberar, descrever, dono, emUso, proximaLivre } from '../ambiente/portas.mjs'
 import { encerrar } from '../ambiente/processos.mjs'
 import { removerServicos } from '../projeto/contexto.mjs'

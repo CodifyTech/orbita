@@ -1,5 +1,5 @@
 // Decide se uma linha de log é erro, aviso ou nada. As regex vêm do plano (cada preset sabe como a
-// sua stack escreve erro); quem não manda nenhuma usa as genéricas, as mesmas do monitor do FoodOS.
+// sua stack escreve erro); quem não manda nenhuma usa as genéricas.
 
 /** @typedef {{ erro: RegExp, aviso: RegExp }} Padroes */
 /** @typedef {'erro' | 'alerta' | 'sistema' | 'traco' | null} Nivel  traco = continuação (stack trace) */
